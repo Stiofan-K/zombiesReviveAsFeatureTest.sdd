@@ -35,7 +35,6 @@ local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio -- filled on
 
 
 
--- TODO would this be a useful util function? maybe it already exists :o
 local function CheckAnyStartboxOverlap(x,z)
 	if not maxStartboxcount then
 		maxStartboxcount = Spring.GetGameRulesParam("startbox_max_n")
@@ -49,7 +48,6 @@ local function CheckAnyStartboxOverlap(x,z)
 	return false
 end
 
--- TODO would this be a useful util function? maybe it already exists :o
 local function CheckAnyCircularStartboxOverlap(x,z,radius,checkDensity)
 	if CheckAnyStartboxOverlap(x,z) then
 		--Spring.MarkerAddPoint(x, 0, z, "In any startbox!")
@@ -58,6 +56,7 @@ local function CheckAnyCircularStartboxOverlap(x,z,radius,checkDensity)
 	if not checkDensity then
 		checkDensity = STARTBOX_CIRCLE_CHECK_COUNT
 	end
+	-- This is a very manual way of doing it, there likely is a better way but it works
 	local rx,rz
 	local degreeIncrement = 360 / checkDensity
 	local currentAngle = 0

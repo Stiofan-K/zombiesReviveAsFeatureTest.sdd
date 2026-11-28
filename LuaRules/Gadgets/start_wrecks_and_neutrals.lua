@@ -52,7 +52,7 @@ local NEUTRAL_MOBILE_MIN = 30
 local NEUTRAL_MOBILE_MAX = 50
 local NEUTRAL_EDGE_OFFSET = 500
 
-local NEUTRAL_CHICKEN_CHANCE = 0 --TODO theres some figuring out to be done but I'll keep this open
+local NEUTRAL_CHICKEN_CHANCE = 0 --TODO theres some figuring out to be done, but I'll keep this open. Specific compositions are likely it
 
 local AUTO_WRECK_COUNT_MULT = 1.5
 local AUTO_WRECK_VALUE_MULT = 0.7
@@ -90,6 +90,8 @@ local CHICKEN_SECTION_GROUPS = {"chickens","extraChickens"}
 -- Team setup
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
+---
+--TODO is there an easier way to get all teams and do this sort of thing?
 local GaiaTeamID     = Spring.GetGaiaTeamID()
 local GaiaAllyTeamID = select(6, Spring.GetTeamInfo(GaiaTeamID, false))
 local initalAllianceCount = -1 --subtract gaia
@@ -237,16 +239,13 @@ local function HandleCampUnits(x,z,unitIDs)
 		local unitDef = UnitDefs[unitDefID]
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
-		-- factories
-		if unitDef.isFactory and neutralAllyTeamID == GaiaAllyTeamID then
-			--TODO check if silo does things correctly. aka if the missiles are on freefire
+		if unitDef.isFactory and neutralAllyTeamID == GaiaAllyTeamID then -- factories
 			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies!
 			GG.Zombies.SetRandomFactoryOrders(unitID, unitDefID) -- random queued units!
-		-- bombs that dont want to move
-		elseif unitDef.name == "cloakbomb" or unitDef.name == "shieldbomb" then
-			
-		-- all other units
-		else
+		
+		elseif unitDef.name == "cloakbomb" or unitDef.name == "shieldbomb" then -- bombs that dont want to move get no orders
+		
+		else-- all other units
 			Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-100,100),0,z + math.random(-100,100)}) 
 			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 1, 0) -- roam is a bit too spicy it seems
 		end
@@ -452,7 +451,7 @@ local function GuesstimateCampCountAndValueByMapArea(mapArea)
 	--LETS START GUESSTIMATING!!!
 	
 	--TODO this system could use improvement
-	-- Log scale assements, maybe mex income additionals
+	-- maybe mex income additionals
 	-- only value, then should randomise into what sort of split of camps works. Large medium small, massive etcetc.
 	
 	-- count...
@@ -472,7 +471,7 @@ local function GuesstimateCampCountAndValueByMapArea(mapArea)
 	-- though this scales the neutrals nicely Imo
 	--local campValue = mapArea * autoNeutralsMapToValue + AUTO_MAP_VALUE_OFFSET
 	
-	--> this was per camp budget, lets instead try budgeting for all camps
+	--> this was per camp budget, lets instead try making a budget for all camps that we split dynamically later
 	
 	local campValue = math.ceil(autoNeutralsValuePercentMult/100 * AUTO_MAP_VALUE_BASE_MULT * mapArea^2) + AUTO_MAP_VALUE_OFFSET 
 	
@@ -481,7 +480,6 @@ end
 
 ---> input for count and value. Value is all camps now 
 ---> we add if desired, the generated count to that
----> 
 local function SetupNeutralAndWreckSpawn()
 	
 	-- modoptions act as offsets to generated values if the automatic generation is enabled
@@ -529,6 +527,7 @@ function gadget:GameStart()
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
 		-- TODO put this in spawner api
+		-- TODO something here causes energy storage to sometimes go to huge values
 		--manually add storage since it seems to break
 		if unitDef.metalStorage > 0 then
 			local _, storage = Spring.GetTeamResources(unitTeam,"metal")

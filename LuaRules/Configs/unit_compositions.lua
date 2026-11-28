@@ -2,7 +2,7 @@
 -- bundled in a config file for ease of access and cross gadget sharing
 
 
---TODO Compositions for neutrals or anything else really should come with a certain weakness to exploit
+--TODO Compositions for neutrals or anything else really should come with a certain weaknesses to exploit
 
 -- Lets try another approach
 
@@ -16,10 +16,13 @@
 --> also can be customisable
 
 
---TODO GUUUUUUUUH!
+--TODO GUUUUUUUUH! This sort of thing would be better no?...
 local namedAndTaggedCompositions = {
-    {compositionType = {"static"}, costBrackets = {"tiny","low"}, composition = {turretLight = 1, ecoLight = 1}},
+    {compositionType = {"static"}, costMin = 100, costMax = 300, composition = {turretLight = 1, ecoLight = 1}},
+    -- or?
     {compositionType = {"static"}, costBrackets = {"tiny","low"}, composition = {turretRiot = 1,turretLight = 0.5, ecoLight = 0.5}},
+    -- hm, maybe composition type to compositionTags and then could have named brackets etc there.
+    
     {compositionType = {"static"}, costBrackets = {"tiny","low"}, composition = {turretAALight = 1,turretLight = 1, ecoLight = 0.5}},
     {factoryPlate = 1, turretLight =1},
     {factoryPlate = 1, turretLight =1, ecoLight = 0.5},
@@ -36,7 +39,7 @@ local namedAndTaggedCompositions = {
 --> the ratio of each can be adjusted on the fly, but the point of interest should be the vocal point, likely half the budget or more.
 --> prefabs are akin to points of interest that come with a predefined camp composition surrounding them.
 
---> I should completely avoid using direct assignments, so that the compositions can be reused for chickens for
+--> I should avoid using direct assignments, so that the compositions can be reused for chickens maybe
 
 --> I will likely need help in making a good system. I do just want to finish this for now.
 --> So i will just hardcode some points of interests for cost brackets and make individual static and mobile comps more foilable.
@@ -50,7 +53,7 @@ local namedAndTaggedCompositions = {
 local allCompositions = {
     
     neutralCamps = {
-        -- core
+        -- core/points of interests
         pointsOfInterest = {
             tinyCost = { -- less than 500 cost
                {{classGroup = "radar", budgetFraction = 0, minUnits = 1},ecoSupport = 2, factoryPlate = 0.2,ecoLight = 1},
@@ -173,6 +176,7 @@ local allCompositions = {
             }
         }
     },
+    -- copy of mobile with some of buckys comps tossed in.
     reinforceCompositions = {
         tinyCost = { -- less than 500 cost, small groups or single units
             {scout = 1},
@@ -212,7 +216,6 @@ local allCompositions = {
             {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
             {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
             {arty=20, riot=8, planescout=1, planelightscout=1, constructor=2},
-            {turretheavylaser=20, turretriot=10, turretlaser=5, cloakbomb=20, scout=1},
             {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
             
         },
@@ -230,7 +233,6 @@ local allCompositions = {
             {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
             {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
             {arty=20, riot=8, planescout=1, planelightscout=1, constructor=2},
-            {turretheavylaser=20, turretriot=10, turretlaser=5, cloakbomb=20, scout=1},
             {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
         },
         ludicrousCost = {-- 7500 or more, anything goes! but we may want another tier
@@ -246,8 +248,10 @@ local allCompositions = {
 }
 
 return allCompositions
+
 -- TODO sort these in/figure a better way of allocating to cost
---[[ --buckycomps! 
+--buckycomps! 
+--[[ 
 {vehsupport=15, riot=8, amphsupport=5, energysolar=4, energywind=2, amphcon=2},
 {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4, staticradar=2, energysolar=1},
 {arty=20, riot=8, planescout=6, planelightscout=4, energysolar=4, constructor=2},

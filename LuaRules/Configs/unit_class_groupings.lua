@@ -101,14 +101,14 @@ for unitDefID = 1, #UnitDefs do
             end
         end
         
-        --TODO!! Categorise buildings by watedepth into building "movementTags"
+        if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
+            movementTags = {"sea"}
+        end
         
         if movementTags[1] == "static" and (not ud.maxWaterDepth or ud.maxWaterDepth > 10) then
             movementTags = {"amph","hover"}
         end
-        if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
-            movementTags = {"sea"}
-        end
+
         if movementTags[1] == "static" then
             movementTags = {"bot"}
         end   
@@ -133,6 +133,7 @@ local function Union2 (tables)
     return returnTable
 end
 
+-- Keeping these around as an atlas or if we do go back to this sort of system
 local legacyGroups = {
     constructor = {
         [[amphcon]],
@@ -236,7 +237,6 @@ local legacyGroups = {
         [[bomberheavy]],
         [[bomberprec]],
         [[bomberriot]]
-        --TODO add magpie once it settles in/ main doesnt crash anymore
     },
     bomberHeavy = {
         [[bomberheavy]],
@@ -282,7 +282,7 @@ local legacyGroups = {
     striderHeavy = {
         [[nebula]], --fuck it, nebula
         [[striderbantha]],
-        [[striderdetriment]] --TODO figure out where to put this :0
+        [[striderdetriment]]
     },
     
     -- Get ships from shipfac 

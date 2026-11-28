@@ -138,7 +138,7 @@ local function GetUnitNearestAlly(unitID, range)
 		if (allyID ~= unitID) and (allyTeam == GaiaTeamID) and (Spring.Utilities.getMovetype(UnitDefs[allyDefID]) ~= false) then
 			local ox, oy, oz = Spring.GetUnitPosition(allyID)
 			local dist = math.diag(x - ox, z - oz)
-			--TODO reinstate once engine thing is fixed, IsTargetReallyReachable enabled for testing
+			--TODO reinstate once engine thing is fixed, IsTargetReallyReachable enabled for testing If nothing crashes with zombies the below should be fine now
 			if IsTargetReallyReachable(unitID, ox, oy, oz, x, y, z) and ((best_dist == nil) or (dist < best_dist)) then
 				best_ally = allyID
 				best_dist = dist
@@ -175,7 +175,7 @@ local function SetZombieBehavior(unitID)
 		local rx = random(0, mapWidth)
 		local rz = random(0, mapHeight)
 		local ry = Spring.GetGroundHeight(rx,rz)
-		--TODO once engine is fixed and this doesnt crash readd, IsTargetReallyReachable enabled for testing
+		--TODO If nothing crashes with zombies the below should be fine now
 		if IsTargetReallyReachable(unitID, rx, ry, rz, x, y, z) then
 			orders[#orders+1] = {CMD.FIGHT, {rx, ry, rz}, CMD.OPT_SHIFT}
 		end

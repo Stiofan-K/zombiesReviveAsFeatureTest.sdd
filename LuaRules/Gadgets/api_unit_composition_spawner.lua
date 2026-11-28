@@ -236,7 +236,7 @@ local function CompositionBuilder(budget,unitGroupAndParams,sectionGroups,moveme
 	end
 	--its meh that we loop twice but otherwise we can't get the total Fractions right? I suppose using % would work, but that is more math on the end user
 	for index, data in pairs(unitGroupAndParams) do
-		--TODO consider forced buildings? with x,z offset to center so people can make specific bases?
+		--TODO consider forced building? with x,z offset to center so people can make specific bases?
 		local classGroups = nil
 		local sectionGroups = sectionGroups
 		local budgetFraction = 1
@@ -296,7 +296,7 @@ local function CompositionBuilder(budget,unitGroupAndParams,sectionGroups,moveme
 					-- we add to the existing unit!
 					typeComposition[1].count =  typeComposition[1].count + unitsToMin
 				else
-					--TODO should we get the cheapest instead?
+					--TODO should we get the cheapest instead of any of the category?
 					--anything goes!
 					local minUnitComposition = GetRandomUnitsFromDefListByCount(unitsToMin,selectedUnitDefList,multiRandomise)
 					typeComposition = AddCompositionLists({minUnitComposition,typeComposition})
@@ -315,7 +315,7 @@ end
 
 -- { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
 -- alternate queue type {"vehriot" = 2, "cloakassault" = 3}
-local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput) --TODO removed global deciders in favor of per unit things
+local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 	local theseNoGoZones = noGoZonesInput
 	local spawnedUnits = {}
 	local timeToGroundOffset = 5
@@ -361,7 +361,7 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput) --TOD
 				local localY = Spring.GetGroundHeight(localX, localZ) + Y_OFFSET 
 				if dropPod then
 					--GG.DropUnit(unitDefName, x, y, z, facing, teamID, useSetUnitVelocity, timeToGround, fallGravity, absSpawnHeight, absBrakeHeight, dyncommID, staticDyncommLevel, dynamicCommanderOnly)
-					-- TODO mess with till its neat!
+					-- TODO mess with till its neat!(it is pretty neat! but maybe someone has a good idea)
 					unitID = GG.DropUnit(unitDefName,localX,localY,localZ,facing,teamID,true, 100 + timeToGroundOffset)
 				else
 					unitID = Spring.CreateUnit(unitDefName,localX,localY,localZ,facing,teamID)
@@ -381,7 +381,7 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput) --TOD
 					if featureID then
 						Spring.TransferFeature(featureID,GaiaTeamID)--wrecks being neutral team seems good! makes base outlines decently visible
 					end
-					--TODO for factories this causes a looping error in the factory flattening gadget until another factory is placed. Seems to be harmless, but is best handled still
+					--TODO for factories this causes a looping error in the factory flattening gadget until something else placed/created. Seems to be harmless, but is best handled still...
 					Spring.DestroyUnit(unitID,false,true,nil,true)
 				else
 					spawnedUnits[unitID] = true
