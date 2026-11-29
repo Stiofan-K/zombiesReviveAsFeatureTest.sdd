@@ -101,6 +101,9 @@ for unitDefID = 1, #UnitDefs do
             end
         end
         
+        -- TODO could also do this for factories they come from :o
+        
+        --TODO might be worth doing this in the unitMovetype.lua under cai?
         if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
             movementTags = {"sea"}
         end
@@ -450,6 +453,7 @@ local legacyGroups = {
     }
 }
 
+--TODO these might be usefull, or some generic one to merge 2 types or so.
 legacyGroups.turretsAll = Union2({
     legacyGroups.turretLight,
     legacyGroups.turretRiot,
