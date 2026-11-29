@@ -213,7 +213,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	if defaultParams["multiRandomise"] == false then defaultMultiRandomise = false end
 	local defaultMinUnits = defaultParams.minUnits or 0
 	local defaultWreckChance = defaultParams.wreckChance or 0
-	local defaultSpacing = defaultParams.defaulSpacing or 0
+	local defaultSpacing = defaultParams.defaulSpacing or nil -- nil leads to slightly randomised spacing
 	local defaultTaggedUnitList = defaultParams.taggedUnitDefNames or defaultTaggedUnitDefNames
 	
 	local budgetTotalFractions = 0
@@ -254,7 +254,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			multiRandomise = data.multiRandomise or multiRandomise
 			minUnits = data.minUnits or minUnits
 			wreckChance = data.wreckChance or wreckChance
-			spacing = data.spacing or nil
+			spacing = data.spacing or spacing
 		elseif type(data) == "number" then
 			classGroups = index
 			budgetFraction = data or 1
@@ -378,6 +378,7 @@ local function QueueListSpawn(unitDefParamTable,x,z,teamID,noGoZonesInput)
 				local localSpacing = spacing
 				if not localSpacing then
 					localSpacing = math.random (SPACING_MIN,SPACING_MAX)
+
 				end
 				theseNoGoZones = GG.NoGoZonesAddNoGoZone(localX,localZ,math.max(sX, sZ)+localSpacing,theseNoGoZones)
 				if spawnAsWreckChance == 1 or spawnAsWreckChance > math.random() then

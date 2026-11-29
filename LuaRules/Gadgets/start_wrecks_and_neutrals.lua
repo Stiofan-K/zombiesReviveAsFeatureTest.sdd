@@ -318,7 +318,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		GG.UnitSpawnerBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
 		GG.UnitSpawnerBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
-	Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
+	--Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
 	
 	
 	teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
@@ -328,7 +328,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		GG.UnitSpawnerBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
 		GG.UnitSpawnerBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
-	Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
+	--Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
 end
 
 local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,additionalWreckRatio)
@@ -399,7 +399,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 					GG.UnitSpawnerBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
 					GG.UnitSpawnerBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
 				end
-			Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
+			--Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
 		end
 	end
 	
@@ -509,11 +509,16 @@ local function SetupNeutralAndWreckSpawn()
 	
 	-- todo modoption to show on init
 	for unitID, _ in pairs(neutralUnitIds) do
-		Spring.SetUnitAlwaysVisible(unitID, true)
-		local allyTeamList = Spring.GetAllyTeamList()
-		for i = 1, #allyTeamList do
-			local allyTeamID = allyTeamList[i]
-			Spring.SetUnitLosState(unitID, allyTeamID, 15)
+		local unitDefID = Spring.GetUnitDefID(unitID)
+		local unitDef = UnitDefs[unitDefID]
+		if unitDef.cloakCost > 0 or unitDef.customParams.idle_cloak then
+		else
+			Spring.SetUnitAlwaysVisible(unitID, true)
+			local allyTeamList = Spring.GetAllyTeamList()
+			for i = 1, #allyTeamList do
+				local allyTeamID = allyTeamList[i]
+				Spring.SetUnitLosState(unitID, allyTeamID, 15)
+			end
 		end
 	end
 end

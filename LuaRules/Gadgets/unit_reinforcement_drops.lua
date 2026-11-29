@@ -71,8 +71,8 @@ local waveCount = 0
 
 local AUTO_WAVE_COUNT_BASE_MULT = 0.02
 local AUTO_WAVE_VALUE_BASE_MULT = 0.8 -- flattening the value curve
-local AUTO_WAVE_VALUE_OFFSET = -200
-local AUTO_WAVE_COUNT_OFFSET = 1
+local AUTO_WAVE_VALUE_OFFSET = -1000
+local AUTO_WAVE_COUNT_OFFSET = 2
 
 
 local function GetGroupCompositionByBudgetAndType(budget,compositionType)
