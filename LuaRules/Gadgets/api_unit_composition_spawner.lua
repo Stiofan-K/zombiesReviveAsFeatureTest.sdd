@@ -208,7 +208,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	local typeComposition = {}
 	local defaultParams = defaultParams or {}
 	local defaultSectionGroups = defaultParams.sectionGroups or {"baseGame","extraUnits","planetWars"}
-	local defaultMovementGroups = defaultParams.movementGroups or {"veh","bot","amph","hover","spider"}
+	local defaultMovementGroups = defaultParams.movementGroups or defaultParams.moveGroups or {"veh","bot","amph","hover","spider"}
 	local defaultMultiRandomise =  true --math.random() > 0.3 -- guh false by default
 	if defaultParams["multiRandomise"] == false then defaultMultiRandomise = false end
 	local defaultMinUnits = defaultParams.minUnits or 0
@@ -312,6 +312,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		end
 		returnComposition = AddCompositionLists({returnComposition,typeComposition})
 	end
+	Spring.Echo("Excess waster: ".. excessBudget)
 	return returnComposition
 end
 

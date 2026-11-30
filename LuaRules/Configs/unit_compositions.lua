@@ -209,15 +209,15 @@ local allCompositions = {
             {gunship = 1,skirm = 1},
             {bomberLight = 1,raider = 1,assault = 1},
             {striderDemi = 1,antiAir = 0.5,raider=0.5},
-            {riot = 1, transport = 0.5,},
+            --{riot = 1, transport = 0.5,},
            -- {antiHeavy = 1,raider = 1},
             --{aerialAA = 1, raider = 0.5, riot = 1},
             
             --bucky comps:
-            {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
-            {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
+            --{vehsupport=15, riot=8, amphsupport=5, amphcon=2},
+            --{shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
             {arty=20, riot=8, planelightscout=1, constructor=2},
-            {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
+            --{vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
             
         },
         highCost = { -- less than 7500 cost, demis and some light striders and big army comps
@@ -232,10 +232,10 @@ local allCompositions = {
             {assault = 1,artillery = 1,raider = 0.5,},
             
             --bucky comps:
-            {vehsupport=15, riot=8, amphsupport=5, amphcon=2},
-            {shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
+            --{vehsupport=15, riot=8, amphsupport=5, amphcon=2},
+            --{shieldassault=40, riot=20, skirm=20, aa=10, shieldshield=4},
             {arty=20, riot=8, planescout=1, planelightscout=1, constructor=2},
-            {vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
+            --{vehcapture=20, spideremp=20, spideraa=5, cloakcon=2}
         },
         ludicrousCost = {-- 7500 or more, anything goes! but we may want another tier
             --{antiHeavy = 1,assault = 1,artillery = 1,raider = 0.5,constructor = 0.1,skirm = 1,{classGroup = "support", budgetFraction = 0, minUnits = 1,}},

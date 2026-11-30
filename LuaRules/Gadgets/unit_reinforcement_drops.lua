@@ -118,9 +118,9 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         local x,z = position[1],position[2]
         local height = Spring.GetGroundHeight(x,z)
         local moveGroups = nil
-        if height < 0  and waterAreaRatio > 0.3 then -- we do ship things if the spawn is in water and there is alot of water on the map
+        if (height < 0  and waterAreaRatio > 0.3) or waterAreaRatio > 0.9 then -- we do ship things if the spawn is in water and there is alot of water on the map
             moveGroups = {"amph","hover","sea"}
-        elseif height < 0 then -- we do amphibious things when theres not too much water
+        elseif height < 0 or waterAreaRatio > 0.5 then -- we do amphibious things when theres not too much water
             moveGroups = {"amph","hover"}
         end
         
@@ -237,11 +237,12 @@ function gadget:Initialize()
     if autoReinforceBudget ~= 0 then
         SetupAutoReinforcementBudgets()
     end
+    mexAndGeoNoGoZones = GG.NoGoZonesGetMexAndGeoNoGoZones
 end
 
 function gadget:GameStart()
     if reinforceWaveMaxCount > 0 and reinforceBudget > 0 then
         Spring.Echo("Wave count: ".. reinforceWaveMaxCount)
-        Spring.Echo("Wave count: ".. reinforceBudget)
+        Spring.Echo("Wave budget: ".. reinforceBudget)
     end
 end

@@ -278,16 +278,16 @@ local function GetCampSpawnPairPositions(ignoreStartbox)
 	return x,z,x2,z2
 end
 
-local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio)
+local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio,mapWaterRatio)
 	--we mirror for an attempt at fairness.
 	local x,z,x2,z2 = GetCampSpawnPairPositions()
 	local heighPos1, heighPos2 = Spring.GetGroundHeight(x,z),Spring.GetGroundHeight(x2,z2)
 	
 	local moveGroups = nil
 	
-	if heighPos1 < -25 and heighPos2 < -25 then -- we do ship things if both camps are in water
+	if (heighPos1 < 0 and heighPos2 < 0) or mapWaterRatio > 0.9 then -- we do ship things if both camps are in water
 		moveGroups = {"amph","hover","sea"}
-	elseif heighPos1 < -25 or heighPos2 < -25 then -- we do amphibious things when only one is!
+	elseif heighPos1 < 0 or heighPos2 < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when only one is! or there is alot of water
 		moveGroups = {"amph","hover"}
 	end
 	
@@ -296,7 +296,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		wreckBudget = campBudget * additionalWreckRatio * WRECK_TO_UNIT_COST_MULT
 	end
 	
-	local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+	local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
 	
 	local unitComposition = SetupUnitComposition(campBudget,mobileRatio,defaultParams)
 	if wreckBudget > 0 then
@@ -369,15 +369,15 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		local height = Spring.GetGroundHeight(mapSizeX/2,mapSizeZ/2)
 		--if the middle is too rough, or a pond on an otherwise non water map, we make 2 camps instead
 		if GG.MapUtilityCheckLavaOrRoughTerrain(mapSizeX/2,mapSizeZ/2) or (height < 0 and mapWaterRatio < 0.3) then			
-			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio)
+			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 		else
 			local moveGroups = nil
-			if height < -25  and mapWaterRatio > 0.3 then -- we do ship things if both camps are in water
+			if (height < 0  and mapWaterRatio > 0.3) or mapWaterRatio > 0.9 then -- we do ship things if were in water and theres a good bit of water
 				moveGroups = {"amph","hover","sea"}
-			elseif height < -25 then -- we do amphibious things when theres not too much water
+			elseif height < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when were not in water but there is alot of water
 				moveGroups = {"amph","hover"}
 			end
-			local defaultParams = {moveGroups = moveGroups, sectionGroups = sectionGroups}
+			local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
 			local unitComposition = SetupUnitComposition(campBudget,thisMobileRatio,defaultParams)
 			--Spring.Utilities.TableEcho(unitComposition)
 			local wreckBudget = 0
@@ -411,7 +411,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			sectionGroups = CHICKEN_SECTION_GROUPS
 			thisMobileRatio = 0.8
 		end
-		local theseUnitIDs = SpawnCampPair(budget,sectionGroups,thisMobileRatio,additionalWreckRatio)
+		local theseUnitIDs = SpawnCampPair(budget,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 	end
 end
 
@@ -536,6 +536,7 @@ function gadget:GameStart()
 		local unitDef = UnitDefs[unitDefId]
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
+		
 		-- TODO put this in spawner api
 		-- TODO something here causes energy storage to sometimes go to huge values
 		--manually add storage since it seems to break
@@ -544,6 +545,7 @@ function gadget:GameStart()
 			storage = storage + unitDef.metalStorage
 			Spring.SetTeamResource(unitTeam,"ms",storage)
 		end
+
 		if unitDef.energyStorage > 0 then
 			local _, storage = Spring.GetTeamResources(unitTeam,"energy")
 			storage = storage + storage
