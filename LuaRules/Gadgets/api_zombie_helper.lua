@@ -159,6 +159,7 @@ local function SetZombieBehavior(unitID)
 	local orders = {}
 	local near_ally
 	if (UnitDefs[unitDefID].canAttack) then
+		Spring.GiveOrderToUnit(unitID, CMD.FIRE_STATE, 2, 0)
     -- May be uncessecary, but it depends on the kind of behavior that is wanted. I suppose mirroring the previous behavior is the objective
 		near_ally = GetUnitNearestAlly(unitID, 300)
 		if (near_ally) then

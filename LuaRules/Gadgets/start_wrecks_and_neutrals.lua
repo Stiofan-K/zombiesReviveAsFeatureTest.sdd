@@ -240,7 +240,8 @@ local function HandleCampUnits(x,z,unitIDs)
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
 		if unitDef.isFactory and neutralAllyTeamID == GaiaAllyTeamID then -- factories
-			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies!
+			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies! full zombie behavior may be imbalanced/is counterproductive to their defencive intent
+			Spring.GiveOrderToUnit(unitID, CMD.FIRE_STATE, 2, 0)
 			GG.Zombies.SetRandomFactoryOrders(unitID, unitDefID) -- random queued units!
 		
 		elseif unitDef.name == "cloakbomb" or unitDef.name == "shieldbomb" then -- bombs that dont want to move get no orders
