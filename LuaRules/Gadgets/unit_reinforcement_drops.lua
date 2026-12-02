@@ -96,6 +96,21 @@ local function GetGroupCompositionByBudgetAndType(budget,compositionType)
     return {assault = 1}
 end
 
+local function SpendAllBudget(budget,compositions,defaultParams)
+	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local nextUnitComposition = {}
+	while budget > 200 do -- most things have something that will go under this
+		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+	end
+	Spring.Echo(budget)
+	return previousUnitComposition
+end
+
+
+
 local function TeamReinforcements(allyTeamIDInput,budgetInput)
     
     if allyTeamIDInput == REINFORCE_TO_ALL_ID then
@@ -125,9 +140,8 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         end
         
         -- everyone gets their own comps! yay!
-        local unitTypeAndRatios = GetGroupCompositionByBudgetAndType(budgetPerPlayer)
-        local defaultParams = {moveGroups = moveGroups, multiRandomise = false}
-        local unitComposition = GG.UnitSpawnerCompositionBuilder(budgetPerPlayer,unitTypeAndRatios,defaultParams)
+        local defaultParams = {moveGroups = moveGroups, multiRandomise = false, spawnPattern = "centered"}
+        local unitComposition = SpendAllBudget(budgetPerPlayer,reinforceCompositions,defaultParams)
         local unitIDs = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,nil)
 
         
@@ -142,7 +156,7 @@ end
 
 --TODO improve the spawning to prefer buildings, then mid
 local function GaiaReinforcements(budget)
-    local unitComposition = GG.UnitSpawnerCompositionBuilder(budget,GetGroupCompositionByBudgetAndType(budget))
+    local unitComposition = SpendAllBudget(budget,reinforceCompositions)
     --[[
     Spring.Echo("GaiaCompUnits")
     for key, value in pairs(unitComposition) do

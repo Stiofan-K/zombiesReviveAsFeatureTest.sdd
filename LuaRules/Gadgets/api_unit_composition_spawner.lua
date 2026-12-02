@@ -37,10 +37,6 @@ local Y_OFFSET = 0
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local function disSQ(x1,y1,x2,y2)
-	return (x1 - x2)^2 + (y1 - y2)^2
-end
-
 -- adds 2 Unit Lists together! accounts for different "spellings"
 local function AddCompositionLists(tableList)
 	local returnList = {}
@@ -218,7 +214,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	local defaultSpawnPattern = defaultParams.defaultSpawnPattern or nil
 	
 	local budgetTotalFractions = 0
-	local excessBudget = 0
+	local totalExcessBudget = 0
 	for index, data in pairs(unitGroupingsWithParams) do
 		local budgetFraction = 1
 		if type(data) == "table" and data.classGroup then
@@ -249,6 +245,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		local spacing = defaultSpacing
 		local spawnPattern = defaultSpawnPattern
 		local unitCount
+		local excessBudget = 0
 		if type(data) == "table" and data.classGroup then
 			classGroups = data.classGroup or classGroups
 			sectionGroups =  data.sectionGroups or sectionGroups
@@ -265,7 +262,8 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			Spring.Echo("Input of Compositionbuilder in unit_composition_spawner has error")
 		end
 		--there is likely a more satisfying way to do the excess?
-		local budgetToSpend = budget*(budgetFraction/budgetTotalFractions) + excessBudget
+		-- for now, lets return it
+		local budgetToSpend = budget*(budgetFraction/budgetTotalFractions)
 		--Spring.Echo("budget for ".. classGroups)
 		--Spring.Echo(budgetToSpend)
 		--Spring.Echo(budgetFraction)
@@ -294,6 +292,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitList,classGroups,sectionGroups,defaultMovementGroups)
 			--Spring.Utilities.TableEcho(selectedUnitDefList)
 			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise)
+			totalExcessBudget = totalExcessBudget + excessBudget
 			--Spring.Utilities.TableEcho(typeComposition)
 			if unitCount < minUnits then
 				local unitsToMin = minUnits - unitCount
@@ -312,11 +311,11 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		for index, value in ipairs(typeComposition) do
 			value.wreckChance = wreckChance
 			value.spacing = spacing
-			value.spawnPattern = value.spawnPattern
+			value.spawnPattern = spawnPattern
 		end
 		returnComposition = AddCompositionLists({returnComposition,typeComposition})
 	end
-	return returnComposition, excessBudget  -- Bandaid fix!! there must be a better way
+	return returnComposition, totalExcessBudget  -- Bandaid fix!! there must be a better way
 end
 
 -- { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
@@ -407,84 +406,6 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 	return spawnedUnits, theseNoGoZones
 end
 
-local function BuildMexInRadius (x,z,searchRadiusInElmo,teamID)
-	local metalSpots = GG.metalSpots
-	local builtMex = nil
-	if metalSpots then
-		for i = 1, #metalSpots do
-			local mexX = metalSpots[i].x
-			local mexZ = metalSpots[i].z
-			local distance = disSQ(x,z,mexX,mexZ)
-			if distance < searchRadiusInElmo and #Spring.GetUnitsInCylinder(mexX,mexZ,1) == 0 then -- a test via Spring.TestBuildOrder didnt work
-				-- this can build duplicate mex! but those dont actually make metal, so its fine sorta. Good enough.
-				-- I've tried to prevent this using this but it didnt seem to work as intended for it :c
-				--(Spring.TestBuildOrder(UnitDefNames["staticmex"].id, mexZ, 0 ,mexX, 0) == 0)
-				local mexY = Spring.GetGroundHeight(mexX,mexZ)
-				local unitID = Spring.CreateUnit("staticmex",mexX,mexY,mexZ,0,teamID or GaiaTeamID)
-				if not builtMex then
-					builtMex = {unitID}
-				else
-					table.insert(builtMex,unitID)
-				end
-			end
-		end
-	end
-	return builtMex
-end
-
-local function BuildGeosInRadius (x,z,searchRadiusInElmo,teamID,advancedGeo)
-	local builtGeos = nil
-	local features = Spring.GetAllFeatures()
-	for i = 1, #features do
-		local fID = features[i]
-		if FeatureDefs[Spring.GetFeatureDefID(fID)].geoThermal then
-			local geoX, geoY, geoZ = Spring.GetFeaturePosition(fID)
-			local distance = disSQ(x,z,geoX,geoZ)
-			if distance < searchRadiusInElmo and #Spring.GetUnitsInCylinder(geoX,geoZ,1) == 0 then
-				local unitID
-				if advancedGeo then
-					unitID = Spring.CreateUnit("energyheavygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
-				else
-					unitID = Spring.CreateUnit("energygeo",geoX, geoY, geoZ,0,teamID or GaiaTeamID)
-				end
-				if not builtGeos then
-					builtGeos = {unitID}
-				else
-					table.insert(builtGeos,unitID)
-				end
-			end
-		end
-	end
-	return builtGeos
-end
-
-
-
-
---[[
-example comp building func
-local function GetGroupCompositionByBudgetAndType(budget,compositionType)
-    if not budget then
-        budget = 300
-    end
-    if not compositionType then
-        compositionType = allCompositions.mobileCompositions
-    end
-    if (budget < 500) then
-        return compositionType.tinyCost[math.random(#compositionType.tinyCost)]
-	elseif (budget < 1500) then
-        return compositionType.lowCost[math.random(#compositionType.lowCost)]
-    elseif (budget < 2000) then
-        return compositionType.mediumCost[math.random(#compositionType.mediumCost)]
-    elseif (budget < 7500) then
-        return compositionType.highCost[math.random(#compositionType.highCost)]
-    elseif (budget >= 7500) then
-        return compositionType.ludicrousCost[math.random(#compositionType.ludicrousCost)]
-    end
-    return {assault = 1}
-end
-]]
-
 -- TODO remove or keep functions that show off how stuff works?
 local function spawningTest()
 	local spawnList = {}
@@ -550,8 +471,6 @@ function gadget:GameStart()
 	--CompositionBuilderTest()
 	
 end
-GG.UnitSpawnerBuildMexInRadius = BuildMexInRadius
-GG.UnitSpawnerBuildGeosInRadius =  BuildGeosInRadius
 
 GG.UnitSpawnerCheckTagInGroupMatch = CheckTagInGroupMatch
 GG.UnitSpawnerGetUnitDefListByGroupSectionAndMoveType = GetUnitDefListByClassGroupGroupSectionAndMoveType

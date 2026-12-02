@@ -196,11 +196,24 @@ local function GetGroupCompositionByBudgetAndType(budget,compositionType)
     return {assault = 1}
 end
 
+local function SpendAllBudget(budget,compositions,defaultParams)
+	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local nextUnitComposition = {}
+	while budget > 200 do -- most things have something that will go under this
+		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+	end
+	Spring.Echo(budget)
+	return previousUnitComposition
+end
+
+
+
 local function GetMixedComposition(staticValue,mobileValue,defaultParams)
-	local mobileComposition = GetGroupCompositionByBudgetAndType(mobileValue,mobileCompositions)
-	local mobileUnitComposition = GG.UnitSpawnerCompositionBuilder(mobileValue,mobileComposition,defaultParams)
-	local staticComposition = GetGroupCompositionByBudgetAndType(staticValue,staticCompositions)
-	local staticUnitComposition = GG.UnitSpawnerCompositionBuilder(staticValue,staticComposition,defaultParams)
+	local mobileUnitComposition = SpendAllBudget(mobileValue,mobileCompositions,defaultParams)
+	local staticUnitComposition = SpendAllBudget(staticValue,staticCompositions,defaultParams)
 	return GG.UnitSpawnerAddCompositionLists({staticUnitComposition,mobileUnitComposition})
 end
 
@@ -211,16 +224,12 @@ local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	local poiBudget = campValue * 0.6
 	local remainingValue = campValue - campValue  * 0.6
 	
-	local poiGroupComposition = GetGroupCompositionByBudgetAndType(poiBudget,pointsOfInterestCompositions)
-	poiGroupComposition = GG.UnitSpawnerCompositionBuilder(poiBudget,poiGroupComposition,defaultParams)
-	
+	local poiGroupComposition = SpendAllBudget(poiBudget,pointsOfInterestCompositions,defaultParams)
 	
 	if mobileRatio == 1 then
-		local mobileComposition = GetGroupCompositionByBudgetAndType(remainingValue,mobileCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,mobileComposition,defaultParams)
+		unitComposition = SpendAllBudget(remainingValue,mobileCompositions,defaultParams)
 	elseif mobileRatio == 0 then
-		local staticComposition = GetGroupCompositionByBudgetAndType(remainingValue,staticCompositions)
-		unitComposition = GG.UnitSpawnerCompositionBuilder(remainingValue,staticComposition,defaultParams)
+		unitComposition = SpendAllBudget(remainingValue,staticCompositions,defaultParams)
 	else
 		local mobileBudget = remainingValue * mobileRatio
 		local staticBudget = remainingValue - mobileBudget
@@ -316,8 +325,8 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,localNoGoZones)
 	HandleCampUnits(x,z,unitIDs1Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then
-		GG.UnitSpawnerBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
-		GG.UnitSpawnerBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
+		GG.MapUtilityBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
 	--Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
 	
@@ -326,8 +335,8 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x2,z2,teamID,localNoGoZones)
 	HandleCampUnits(x2,z2,unitIDs2Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then -- nogozones make the order of opperations not matter for spawning these later, so thats neat!
-		GG.UnitSpawnerBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
-		GG.UnitSpawnerBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
+		GG.MapUtilityBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
 	end
 	--Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
 end
@@ -357,8 +366,6 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	table.sort(budgetSplits)
 	
 	if thereBeUnevenCamps then
-		
-		
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
 		local sectionGroups = nil
 		local thisMobileRatio = math.random(NEUTRAL_MOBILE_MIN,NEUTRAL_MOBILE_MAX)/100
@@ -397,8 +404,8 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 				unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
 				HandleCampUnits(mapSizeX/2,mapSizeZ/2,unitIDs)
 				if not thereBeChickens then
-					GG.UnitSpawnerBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
-					GG.UnitSpawnerBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
+					GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
+					GG.MapUtilityBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
 				end
 			--Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
 		end
