@@ -556,7 +556,7 @@ function gadget:GameStart()
 
 		if unitDef.energyStorage > 0 then
 			local _, storage = Spring.GetTeamResources(unitTeam,"energy")
-			storage = storage + storage
+			storage = storage + unitDef.energyStorage
 			Spring.SetTeamResource(unitTeam,"es",storage)
 		end
 		
