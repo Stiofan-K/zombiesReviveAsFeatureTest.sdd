@@ -39,9 +39,9 @@ local PLACEMENT_CHECK_ID = UnitDefNames["staticrearm"].id -- a lil bigger, but s
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local AUTO_MAP_CAMP_BASE_MULT = 0.01
-local AUTO_MAP_VALUE_BASE_MULT = 0.6 -- flattening the value curve
-local AUTO_MAP_VALUE_OFFSET = -200
+local AUTO_MAP_CAMP_COUNT_BASE_MULT = 1/100
+local AUTO_MAP_CAMP_VALUE_BASE_MULT = 70/100 -- flattening the value curve
+local AUTO_CAMP_VALUE_OFFSET = 1000
 
 local AUTO_MIN_CAMP_COUNT_MULT = 0.3
 
@@ -83,6 +83,7 @@ local staticCompositions = allCompositions.neutralCamps.staticCompositions
 local pointsOfInterestCompositions = allCompositions.neutralCamps.pointsOfInterest
 local mexAndGeoNoGoZones = GG.NoGoZonesGetMexAndGeoNoGoZones()
 local localNoGoZones = mexAndGeoNoGoZones
+local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = 0,0,0,0
 
 local CHICKEN_SECTION_GROUPS = {"chickens","extraChickens"}
 
@@ -200,12 +201,17 @@ local function SpendAllBudget(budget,compositions,defaultParams)
 	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
 	local nextUnitComposition = {}
-	while budget > 200 do -- most things have something that will go under this
+	local iteration = 0
+	while budget > 100 and iteration < 10 do -- most things have something that will go under this
 		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
 		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+		iteration = iteration + 1
 	end
-	Spring.Echo(budget)
+	--Spring.Echo(budget) excess Printer
+	if iteration == 10 then
+		Spring.MarkerAddPoint(mapSizeX, 0, mapSizeZ, "10 iterations")
+	end
 	return previousUnitComposition
 end
 
@@ -220,9 +226,9 @@ end
 
 local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	local unitComposition = {}
-	-- 1/6 budget goes to POI!
-	local poiBudget = campValue * 0.6
-	local remainingValue = campValue - campValue  * 0.6
+	-- 1/2 budget goes to POI!
+	local poiBudget = campValue * 0.5
+	local remainingValue = campValue - poiBudget
 	
 	local poiGroupComposition = SpendAllBudget(poiBudget,pointsOfInterestCompositions,defaultParams)
 	
@@ -259,6 +265,12 @@ local function HandleCampUnits(x,z,unitIDs)
 			Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-100,100),0,z + math.random(-100,100)}) 
 			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 1, 0) -- roam is a bit too spicy it seems
 		end
+		
+		-- didnt work with custom param search so im hardcoding it for now
+		if  unitDef.name == "turretaaheavy" or  unitDef.name == "subtacmissile" or unitDef.name == "shipcarrier" then
+			Spring.Echo(unitDef.name)
+			Spring.GiveOrderToUnit(unitID, CMD.STOCKPILE, {}, CMD.OPT_CTRL)
+		end
 	end
 end
 
@@ -290,14 +302,14 @@ end
 
 local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio,mapWaterRatio)
 	--we mirror for an attempt at fairness.
-	local x,z,x2,z2 = GetCampSpawnPairPositions()
+	local x,z,x2,z2 = GetCampSpawnPairPositions(startBoxAreaRatio > 0.5)
 	local heighPos1, heighPos2 = Spring.GetGroundHeight(x,z),Spring.GetGroundHeight(x2,z2)
 	
 	local moveGroups = nil
 	
-	if (heighPos1 < 0 and heighPos2 < 0) or mapWaterRatio > 0.9 then -- we do ship things if both camps are in water
+	if (heighPos1 < -25 and heighPos2 < -25) or mapWaterRatio > 0.9 then -- we do ship things if both camps are in water
 		moveGroups = {"amph","hover","sea"}
-	elseif heighPos1 < 0 or heighPos2 < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when only one is! or there is alot of water
+	elseif heighPos1 < -25 or heighPos2 < -25 or mapWaterRatio > 0.3 then -- we do amphibious things when only one is! or there is alot of water
 		moveGroups = {"amph","hover"}
 	end
 	
@@ -306,7 +318,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 		wreckBudget = campBudget * additionalWreckRatio * WRECK_TO_UNIT_COST_MULT
 	end
 	
-	local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
+	local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups, multiRandomise = true,}
 	
 	local unitComposition = SetupUnitComposition(campBudget,mobileRatio,defaultParams)
 	if wreckBudget > 0 then
@@ -351,8 +363,8 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	local maxCamps = inputCampCount
 	local minCamps = math.floor(inputCampCount * AUTO_MIN_CAMP_COUNT_MULT)
 	
-	if minCamps < 1 then 
-		minCamps = 1 
+	if minCamps < 1 then
+		minCamps = 1
 	end
 	
 	local campsToSpawn = math.random(minCamps,maxCamps)
@@ -363,7 +375,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	end
 	
 	local budgetSplits = split_integer(totalCampBudget,campsToSpawn,500)
-	table.sort(budgetSplits)
+	--table.sort(budgetSplits) -- sorting makes the center capm the largest
 	
 	if thereBeUnevenCamps then
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
@@ -380,12 +392,12 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 		else
 			local moveGroups = nil
-			if (height < 0  and mapWaterRatio > 0.3) or mapWaterRatio > 0.9 then -- we do ship things if were in water and theres a good bit of water
+			if (height < -25 and mapWaterRatio > 0.3) or mapWaterRatio > 0.9 then -- we do ship things if were in water and theres a good bit of water
 				moveGroups = {"amph","hover","sea"}
-			elseif height < 0 or mapWaterRatio > 0.3 then -- we do amphibious things when were not in water but there is alot of water
+			elseif height < -25 or mapWaterRatio > 0.3 then -- we do amphibious things when were not in water but there is alot of water
 				moveGroups = {"amph","hover"}
 			end
-			local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups}
+			local defaultParams = {movementGroups = moveGroups, sectionGroups = sectionGroups, multiRandomise = true}
 			local unitComposition = SetupUnitComposition(campBudget,thisMobileRatio,defaultParams)
 			--Spring.Utilities.TableEcho(unitComposition)
 			local wreckBudget = 0
@@ -419,7 +431,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			sectionGroups = CHICKEN_SECTION_GROUPS
 			thisMobileRatio = 0.8
 		end
-		local theseUnitIDs = SpawnCampPair(budget,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
+		local theseUnitIDs = SpawnCampPair(budget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 	end
 end
 
@@ -471,7 +483,7 @@ local function GuesstimateCampCountAndValueByMapArea(mapArea)
 	-- some medium small maps are 10x12 so 120 -could stomach 2-3?
 	-- lets go with 45 area per camp base? with how maps work I would need a function to do it well..
 	-- but this estimation is okay
-	local campCount = math.ceil(autoNeutralsCountPercentMult/100 * AUTO_MAP_CAMP_BASE_MULT * mapArea)
+	local campCount = math.ceil(autoNeutralsCountPercentMult/100 * AUTO_MAP_CAMP_COUNT_BASE_MULT * mapArea^1.1)
 	
 	
 	-- value...
@@ -485,7 +497,7 @@ local function GuesstimateCampCountAndValueByMapArea(mapArea)
 	
 	--> this was per camp budget, lets instead try making a budget for all camps that we split dynamically later
 	
-	local campValue = math.ceil(autoNeutralsValuePercentMult/100 * AUTO_MAP_VALUE_BASE_MULT * mapArea^2) + AUTO_MAP_VALUE_OFFSET 
+	local campValue = math.ceil(autoNeutralsValuePercentMult/100 * AUTO_MAP_CAMP_VALUE_BASE_MULT * mapArea^2) + AUTO_CAMP_VALUE_OFFSET
 	
 	return campCount, campValue
 end
@@ -498,7 +510,7 @@ local function SetupNeutralAndWreckSpawn()
 	local neutralCount,neutralValue = startingNeutralCount,startingNeutralValue
 	local wreckCount,wreckValue = startingWreckCount, startingWreckValue
 	
-	local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = GG.MapUtilityGetMapArea()
+	usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = GG.MapUtilityGetMapArea()
 	local count,value = GuesstimateCampCountAndValueByMapArea(usableMapArea)
 	
 	if autoNeutrals ~= 0 then
@@ -545,8 +557,7 @@ function gadget:GameStart()
 		local unitTeam = Spring.GetUnitTeam(unitID)
 		
 		
-		-- TODO put this in spawner api
-		-- TODO something here causes energy storage to sometimes go to huge values
+		-- TODO put this in spawner api?
 		--manually add storage since it seems to break
 		if unitDef.metalStorage > 0 then
 			local _, storage = Spring.GetTeamResources(unitTeam,"metal")

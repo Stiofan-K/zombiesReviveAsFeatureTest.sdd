@@ -227,7 +227,7 @@ local structureConfig = {
 		unitDef.footprintz = 6
 		unitDef.metalcost = 600
 
-		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"turretSkirm","turretHeavy"}}]] -- unsure if this is a fitting category
+		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"staticSupport","turretSkirm"}}]] -- unsure if this is a fitting category
 		unitDef.customparams.soundselect = "factory_select"
 
 		unitDef.weapondefs = {bogus_fake_targeter = CopyTable(fakeWeapondef, true)}
@@ -423,7 +423,7 @@ local structureConfig = {
 		unitDef.footprintz = 5
 		unitDef.metalcost = 1000
 		unitDef.metalstorage = 100000
-		unitDef.energystorage = 0
+		unitDef.energystorage = 500
 
 		unitDef.customparams.unit_class_tags = [[{sectiontags = "planetWars", classtags ={"ecoSupport","greeble"}}]]
 		unitDef.customparams.soundselect = "shield_select"
