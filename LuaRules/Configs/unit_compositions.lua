@@ -59,7 +59,7 @@ local allCompositions = {
             tinyCost = { -- less than 500 cost
                {ecoSupport = 1},
                {{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0, multiRandomise = false}},
-               {{classGroup = "radar",maxUnits = 1}},
+               {{classGroup = "radar",maxUnits = 1},ecoSupport = 1},
             },
             lowCost = { -- less than 1000 cost
                 {factory = 1},
@@ -104,12 +104,12 @@ local allCompositions = {
         staticCompositions = {
             tinyCost = { -- less than 500 cost, a few light defences and eco structures
                 {turretLight = 1, ecoLight = 1,mine = 1},
-                {ecoLight = 1,mine = 1},
                 {turretLight = 1, ecoLight = 1},
-                {turretLight = 1, ecoSupport = 1, ecoLight = 1},
                 {turretRiot = 1, ecoLight = 1},
                 {turretAALight = 1, turretLight = 1, ecoLight = 1},
                 {turretSkirm = 1},
+                {turretRiot = 1},
+                {turretRiot = 1,mine = 1},
             },
             lowCost = { -- less than 1000 cost, riot turrets, maybe a factory, no skirmsher turrets yet, light aa
                 {turretSkirm = 1,turretRiot = 1, ecoLight = 1},

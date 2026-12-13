@@ -245,6 +245,17 @@ local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	return returnComposition
 end
 
+local function PatrolAroundCamp(x,z,unitID)
+	local unitPosX, _, unitPosZ = Spring.GetUnitPosition(unitID)
+	local unitPosX2,unitPosZ2 = 2*x-unitPosX,2*z-unitPosZ
+	
+	--TODO have another look at this
+	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-100,100),0,z + math.random(-100,100)},CMD.OPT_SHIFT)
+	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX2 + math.random(-100,100),0,unitPosZ2 + math.random(-100,100)},CMD.OPT_SHIFT)
+	--Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-300,300),0,z + math.random(-300,300)},CMD.OPT_SHIFT)
+	--Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX + math.random(-100,100),0,unitPosZ + math.random(-100,100)},CMD.OPT_SHIFT)
+end
+
 local function HandleCampUnits(x,z,unitIDs)
 	for unitID, _ in pairs(unitIDs) do
 		
@@ -258,12 +269,13 @@ local function HandleCampUnits(x,z,unitIDs)
 			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0) -- we set units to roam and attack nearby enemies! full zombie behavior may be imbalanced/is counterproductive to their defencive intent
 			Spring.GiveOrderToUnit(unitID, CMD.FIRE_STATE, 2, 0)
 			GG.Zombies.SetRandomFactoryOrders(unitID, unitDefID) -- random queued units!
+			PatrolAroundCamp(x,z,unitID)
 		
 		elseif unitDef.name == "cloakbomb" or unitDef.name == "shieldbomb" then -- bombs that dont want to move get no orders
 		
 		else-- all other units
-			Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-100,100),0,z + math.random(-100,100)}) 
 			Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 1, 0) -- roam is a bit too spicy it seems
+			PatrolAroundCamp(x,z,unitID)
 		end
 		
 		-- didnt work with custom param search so im hardcoding it for now
@@ -374,7 +386,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		campsToSpawn = campsToSpawn + 1
 	end
 	
-	local budgetSplits = split_integer(totalCampBudget,campsToSpawn,500)
+	local budgetSplits = split_integer(totalCampBudget,campsToSpawn,700)
 	--table.sort(budgetSplits) -- sorting makes the center capm the largest
 	
 	if thereBeUnevenCamps then
