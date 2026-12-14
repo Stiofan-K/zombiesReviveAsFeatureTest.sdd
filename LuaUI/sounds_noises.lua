@@ -1656,6 +1656,22 @@ local sounds = {
 	},
 	
 	--Extra Units
+	grebe = {
+		ok = {
+			[1] = "amph_move",
+		},
+		select = {
+			[1] = "amph_select",
+		},
+	},
+	assaultcruiser = {
+		ok = {
+			[1] = "rumble2",
+		},
+		select = {
+			[1] = "rumble1",
+		},
+	},
 	hoverminer = {
 		ok = {
 			[1] = "hovercraft_move",
