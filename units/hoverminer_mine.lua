@@ -14,6 +14,7 @@ return { hoverminer_mine = {
   collisionVolumeType    = [[ellipsoid]],
 
   customParams           = {
+    unit_class_tags = {sectiontags = "baseGame", classtags ="mine"},
     bait_level_default = 0,
     bait_level_target  = 1, -- Just for safety.
     dontcount = [[1]],
@@ -21,6 +22,7 @@ return { hoverminer_mine = {
     idle_cloak = 1,
     has_parent_unit = 1,
     very_low_priority_target = 1,
+    normaltex = [[unittextures/claw_normals.dds]],
   },
 
   explodeAs              = [[NOWEAPON]],
@@ -37,7 +39,7 @@ return { hoverminer_mine = {
   minCloakDistance       = 80,
   noAutoFire             = false,
   noChaseCategory        = [[FIXEDWING LAND SINK TURRET SHIP SATELLITE SWIM GUNSHIP FLOAT SUB HOVER]],
-  objectName             = [[logmine.s3o]],
+  objectName             = [[claw.s3o]],--TODO model for mine potentially -> [[logmine.s3o]]
   onoffable              = false,
   reclaimable            = false,
   repairable             = false, -- mostly not to waste constructor attention on area-repair; has regen anyway
