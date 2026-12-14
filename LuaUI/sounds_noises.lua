@@ -1672,6 +1672,14 @@ local sounds = {
 			[1] = "rumble1",
 		},
 	},
+	subscout = {
+		ok = {
+			[1] = "rumble2",
+		},
+		select = {
+			[1] = "sub_select",
+		},
+	},
 	hoverminer = {
 		ok = {
 			[1] = "hovercraft_move",
