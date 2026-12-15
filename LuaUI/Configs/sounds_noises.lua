@@ -1728,6 +1728,14 @@ local sounds = {
 			[1] = "spider_select",
 		},
 	},
+	extrahauler = {
+		ok = {
+			[1] = "bot_move2",
+		},
+		select = {
+			[1] = "bot_select",
+		},
+	},
 	
 }
 

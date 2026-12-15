@@ -45,8 +45,6 @@ local AUTO_CAMP_VALUE_OFFSET = 1000
 
 local AUTO_MIN_CAMP_COUNT_MULT = 0.3
 
-local WeWantSpice = true
-
 local NEUTRAL_ADDITIONAL_WRECK_RATIO = 0.6
 local NEUTRAL_MOBILE_MIN = 30
 local NEUTRAL_MOBILE_MAX = 50
@@ -286,6 +284,38 @@ local function HandleCampUnits(x,z,unitIDs)
 	end
 end
 
+local function HandleCampGameStart()
+	for unitID, _ in pairs(neutralUnitIds) do
+		local unitDefId = Spring.GetUnitDefID(unitID)
+		local unitDef = UnitDefs[unitDefId]
+		local unitTeam = Spring.GetUnitTeam(unitID)
+		
+		-- TODO put this in spawner api?
+		--manually add storage since it seems to break
+		if unitDef.metalStorage > 0 then
+			local _, storage = Spring.GetTeamResources(unitTeam,"metal")
+			storage = storage + unitDef.metalStorage
+			Spring.SetTeamResource(unitTeam,"ms",storage)
+		end
+
+		if unitDef.energyStorage > 0 then
+			local _, storage = Spring.GetTeamResources(unitTeam,"energy")
+			storage = storage + unitDef.energyStorage
+			Spring.SetTeamResource(unitTeam,"es",storage)
+		end
+		
+		--todo modoption to hide on gamestart
+		Spring.SetUnitAlwaysVisible(unitID, false)
+		local allyTeamList = Spring.GetAllyTeamList()
+		for i = 1, #allyTeamList do
+			local allyTeamID = allyTeamList[i]
+			if allyTeamID ~= neutralAllyTeamID and allyTeamID ~= GaiaAllyTeamID then
+				Spring.SetUnitLosState(unitID, allyTeamID, 0)
+			end
+		end
+	end
+end
+
 local function GetCampSpawnPairPositions(ignoreStartbox)
 	local mapOffsetX, mapOffsetZ = NEUTRAL_EDGE_OFFSET, NEUTRAL_EDGE_OFFSET
 	local x,z = math.random(mapOffsetX,mapSizeX-mapOffsetX),math.random(mapOffsetZ,mapSizeZ-mapOffsetZ)
@@ -370,24 +400,19 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	local teamID = GaiaTeamID
 	local thereBeChickens = false
 	local thereBeUnevenCamps = false
-	local unitIDs
+	local budgetSplits = {}
 	
-	local maxCamps = inputCampCount
-	local minCamps = math.floor(inputCampCount * AUTO_MIN_CAMP_COUNT_MULT)
-	
-	if minCamps < 1 then
-		minCamps = 1
-	end
-	
-	local campsToSpawn = math.random(minCamps,maxCamps)
-	
-	if campsToSpawn % 2 == 1 then
+	if inputCampCount % 2 == 1 then
 		thereBeUnevenCamps = true
-		campsToSpawn = campsToSpawn + 1
+		inputCampCount = inputCampCount + 1
 	end
 	
-	local budgetSplits = split_integer(totalCampBudget,campsToSpawn,700)
+	local splitCount = math.floor(inputCampCount/2)
+	
+	budgetSplits = split_integer(totalCampBudget,splitCount,700)
 	--table.sort(budgetSplits) -- sorting makes the center capm the largest
+	
+	Spring.Utilities.TableEcho(budgetSplits)
 	
 	if thereBeUnevenCamps then
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
@@ -526,8 +551,17 @@ local function SetupNeutralAndWreckSpawn()
 	local count,value = GuesstimateCampCountAndValueByMapArea(usableMapArea)
 	
 	if autoNeutrals ~= 0 then
-		neutralCount,neutralValue = neutralCount + count, neutralValue + value
+		local campsToSpawn = 0
+		local maxCamps = count
+		local minCamps = math.ceil(count * AUTO_MIN_CAMP_COUNT_MULT) -- should always be 1 anyhow
+		if maxCamps < 1 then
+			campsToSpawn = 1
+		else
+			campsToSpawn = math.random(minCamps,maxCamps)
+		end
+		neutralCount,neutralValue = neutralCount + campsToSpawn, neutralValue + value
 	end
+	
 	if neutralCount > 0 and neutralValue > 0 then
 		SpawnNeutralCamps(neutralCount,neutralValue,waterAreaRatio,startingNeutralWreckRatio)
 	end
@@ -562,39 +596,7 @@ end
 function gadget:GameStart()
 	--SetupNeutralAndWreckSpawn()
 	
-	for unitID, _ in pairs(neutralUnitIds) do
-		
-		local unitDefId = Spring.GetUnitDefID(unitID)
-		local unitDef = UnitDefs[unitDefId]
-		local unitTeam = Spring.GetUnitTeam(unitID)
-		
-		
-		-- TODO put this in spawner api?
-		--manually add storage since it seems to break
-		if unitDef.metalStorage > 0 then
-			local _, storage = Spring.GetTeamResources(unitTeam,"metal")
-			storage = storage + unitDef.metalStorage
-			Spring.SetTeamResource(unitTeam,"ms",storage)
-		end
-
-		if unitDef.energyStorage > 0 then
-			local _, storage = Spring.GetTeamResources(unitTeam,"energy")
-			storage = storage + unitDef.energyStorage
-			Spring.SetTeamResource(unitTeam,"es",storage)
-		end
-		
-		--todo modoption to hide on gamestart
-		Spring.SetUnitAlwaysVisible(unitID, false)
-		local allyTeamList = Spring.GetAllyTeamList()
-		for i = 1, #allyTeamList do
-			local allyTeamID = allyTeamList[i]
-			if allyTeamID ~= neutralAllyTeamID and allyTeamID ~= GaiaAllyTeamID then
-				Spring.SetUnitLosState(unitID, allyTeamID, 0)
-			end
-		end
-	end
-
-	
+	HandleCampGameStart()
 	
 	local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = GG.MapUtilityGetMapArea()
 	Spring.Echo("Area Guestimation")
