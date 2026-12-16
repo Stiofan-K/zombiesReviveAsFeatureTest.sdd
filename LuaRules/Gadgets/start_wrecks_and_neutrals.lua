@@ -230,6 +230,8 @@ local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 	
 	local poiGroupComposition = SpendAllBudget(poiBudget,pointsOfInterestCompositions,defaultParams)
 	
+	--Spring.Utilities.TableEcho(poiGroupComposition)
+	
 	if mobileRatio == 1 then
 		unitComposition = SpendAllBudget(remainingValue,mobileCompositions,defaultParams)
 	elseif mobileRatio == 0 then
@@ -588,15 +590,8 @@ local function SetupNeutralAndWreckSpawn()
 		end
 	end
 end
-	
-function gadget:Initialize()
-	SetupNeutralAndWreckSpawn()
-end
 
-function gadget:GameStart()
-	--SetupNeutralAndWreckSpawn()
-	
-	HandleCampGameStart()
+local function Statistics()
 	
 	local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = GG.MapUtilityGetMapArea()
 	Spring.Echo("Area Guestimation")
@@ -610,12 +605,17 @@ function gadget:GameStart()
 	Spring.Echo(value)
 	Spring.Echo(count)
 	
-
 	
-	--[[
-	local usableMapArea,usableMapRatio,waterAreaRatio,startBoxAreaRatio = GG.MapUtilityGetMapArea()
-	Spring.Echo("usableArea = "..usableMapArea)
+end
+	
+function gadget:Initialize()
+	SetupNeutralAndWreckSpawn()
+end
 
-		Spring.Echo("UTIL TEST!")
-		]]
+function gadget:GameStart()
+	--SetupNeutralAndWreckSpawn()
+	
+	HandleCampGameStart()
+	
+	--Statistics()
 end

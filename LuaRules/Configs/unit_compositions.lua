@@ -81,7 +81,7 @@ local allCompositions = {
                 {ecoHeavy = 1,{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3}},
                 {ecoHeavy = 1,staticStrategic = 1},
                 {ecoHeavy = 1,{classGroup = "striderMedium", maxUnits = 1,buildProgress = 0.5}},
-                {classGroup = "striderMedium", maxUnits = 1,buildProgress = 0.5},
+                {ecoHeavy = 1, ecoSupport = 1,{classGroup = "striderMedium", maxUnits = 1,buildProgress = 0.5}},
                 {ecoHeavy = 1,{classGroup = "pw_bomberfac",maxUnits = 1}, {classGroup = "staticrearm",budgetFraction = 2, spacing = 0, maxUnits = 4}},
                 --{{classGroup = "ecoSupport",sectionGroups = {"planetWars"}, spacing = 0,},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},
                 --{staticStrategic = 1,{classGroup = "staticSupport",sectionGroups = {"planetWars"}},ecoHeavy = 1 ,factory = 1,turretsHeavy = 1,ecoSupport = 0.5,},

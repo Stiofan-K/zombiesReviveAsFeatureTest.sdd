@@ -157,6 +157,8 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 				unitCount = math.floor(remainingBudget/unitCost)
 				if maxUnits and unitCount > maxUnits then
 					unitCount = maxUnits
+					Spring.Echo("hit max units")
+					Spring.Echo(unitDefName)
 				end
 				returnUnitArray[1] = {unitDefName = unitDefName, unitCount = unitCount}
 				remainingBudget = remainingBudget - (unitCost*unitCount)
@@ -235,6 +237,9 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			budgetFraction = data or 1
 		else
 			Spring.Echo("Input of Compositionbuilder in unit_composition_spawner has error")
+			Spring.Echo(index)
+			Spring.Echo(data)
+			Spring.Utilities.TableEcho(data)
 		end
 		if not budgetFraction then
 			budgetFraction = 1
@@ -266,6 +271,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			budgetFraction = data.budgetFraction or budgetFraction
 			multiRandomise = data.multiRandomise or multiRandomise
 			minUnits = data.minUnits or minUnits
+			maxUnits = data.maxUnit or maxUnits
 			wreckChance = data.wreckChance or wreckChance
 			spacing = data.spacing or spacing
 			spawnPattern = data.spawnPattern or spawnPattern
