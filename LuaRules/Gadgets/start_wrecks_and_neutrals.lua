@@ -378,7 +378,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	local unitIDs1Pod = nil
 	local unitIDs2Pod = nil
 	local teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,teamID,localNoGoZones)
+	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,teamID,localNoGoZones)
 	HandleCampUnits(x,z,unitIDs1Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then
 		GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
@@ -388,7 +388,7 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	
 	
 	teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x2,z2,teamID,localNoGoZones)
+	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x2,z2,teamID,localNoGoZones)
 	HandleCampUnits(x2,z2,unitIDs2Pod)
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then -- nogozones make the order of opperations not matter for spawning these later, so thats neat!
 		GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
@@ -452,7 +452,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 				unitComposition = GG.UnitSpawnerAddCompositionLists({unitComposition,wreckComposition})
 			end
 				teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-				unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
+				unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
 				HandleCampUnits(mapSizeX/2,mapSizeZ/2,unitIDs)
 				if not thereBeChickens then
 					GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
@@ -492,9 +492,9 @@ local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 			--value.spacing = math.random(0,64)
 		end
 		
-		unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x,z,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID,localNoGoZones)
 		Spring.MarkerAddPoint(x, 0, z, "Wreckfield") --people have eyes... but it may still be good to ping
-		unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,x2,z2,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x2,z2,GaiaTeamID,localNoGoZones)
 		Spring.MarkerAddPoint(x2, 0, z2, "Wreckfield")
 	end
 	--uneven number results in big map center field
@@ -505,7 +505,7 @@ local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 			value.wreckChance = 1
 			--value.spacing = math.random(0,64)
 		end
-		unitIDs,localNoGoZones = GG.UnitSpawnerQueueListSpawn(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID,localNoGoZones)
 	end
 end
 

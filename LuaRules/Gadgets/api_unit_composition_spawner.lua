@@ -33,6 +33,11 @@ local SPACING_MIN = 0
 local SPACING_MAX = 80
 local Y_OFFSET = 0
 
+-- we can prequeue spawns, so can offload some work other gadets would need to do.
+-- structure of {{spawnFrame,teamID, x, z, unitComposition}, ...}
+local queuedSpawns = {}
+
+
 --Utilities
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
@@ -354,14 +359,15 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	return returnComposition, totalExcessBudget  -- Bandaid fix!! there must be a better way
 end
 
+-- Spawns unit compositions/Lists at a given x,z position for a given teamID, with optional noGoZones to avoid
 -- { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
 -- alternate queue type {"vehriot" = 2, "cloakassault" = 3}
-local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesInput)
-	local theseNoGoZones = noGoZonesInput
+local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGoZonesInput)
+	local theseNoGoZones = noGoZonesInput --we return a new list of nogozones, idk if its better practise to assume the inital array gets them or not
 	local spawnedUnits = {}
 	local timeToGroundOffset = 5
-	local localX,localZ= xInput,zInput
-	for index, data in pairs(unitDefParamTable) do -- { 1 ={ unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
+	local localX,localZ = xInput,zInput
+	for index, data in pairs(unitCompositionTable) do -- { 1 ={ unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
 		local unitDefName = nil
 		local spawnCount = 1
 		local spawnAsWreckChance = 0 --TODO hmm chance vs ratio... I suppose we can have wrecks, and normal units defined, but a chance covers that too
@@ -435,12 +441,38 @@ local function QueueListSpawn(unitDefParamTable,xInput,zInput,teamID,noGoZonesIn
 				localX,localZ = xInput,zInput  --there is a different spawnpattern possible by using the following point for the next spawn start
 			end
 		end
-		if true then -- especially at high counts of units the growth of tendrils can get quite far!
+		if true then -- especially at high counts of units the growth of tendrils can get quite far! So we default to returning to center unless theres a better options
 			localX,localZ = xInput,zInput
 		end
+		-- This also may be the place to do offsets or a "direction" of growth for the spawner
 	end
 	return spawnedUnits, theseNoGoZones
 end
+
+local function CheckQueuedSpawns(frame)
+	for index, spawnData in ipairs(queuedSpawns) do
+		local spawnFrame= spawnData.spawnFrame
+		if frame >= spawnFrame then
+			local unitComposition,x,z,teamID,noGoZones = spawnData.unitComposition,spawnData.x,spawnData.z,spawnData.teamID,spawnData.noGoZones
+			CompositionSpawner(unitComposition,x,z,teamID,noGoZones)
+			table.remove(queuedSpawns,index)
+		end
+	end
+end
+
+-- I could accept a sort of inital queue set by modoptions! Maybe the way maps do it for their things in campagin might be good to loook at
+local function QueueCompositionSpawn(spawnFrame,unitComposition,x,z,teamID,noGoZones)
+	--we do some defaults
+	spawnFrame = spawnFrame or 100
+	teamID = teamID or GaiaTeamID
+	x = x or math.random(1,mapSizeX)
+	z = z or math.random(1,mapSizeZ)
+	unitComposition = unitComposition or GG.UnitSpawnerCompositionBuilder(2000,{assault = 1},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}})
+	noGoZones = noGoZones or nil
+
+	queuedSpawns[#queuedSpawns + 1] = {spawnFrame = spawnFrame,unitComposition = unitComposition,x = x,z = z,teamID = teamID,noGoZones = noGoZones}
+end
+
 
 -- TODO remove or keep functions that show off how stuff works?
 local function spawningTest()
@@ -464,15 +496,30 @@ local function spawningTest()
 	}
 	spawnList = GG.UnitSpawnerAddCompositionLists({raider,riot,skirm,assault,dante,aa})
 
-	--GG.UnitSpawnerQueueListSpawn(spawnList,math.random(1,mapSizeX),math.random(1,mapSizeZ),GaiaTeamID)
-	GG.UnitSpawnerQueueListSpawn(spawnList,math.random(1,mapSizeX),math.random(1,mapSizeZ),GaiaTeamID)
 	
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST")
+	GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID)
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST")
+	GG.UnitSpawnerQueueCompositionSpawn(500,spawnList,x,z,GaiaTeamID)
+	
+
+	local wreckList = table.copy(spawnList)
 	--mass editing test
-	for index, value in ipairs(spawnList) do
+	for index, value in ipairs(wreckList) do
 		value.wreckChance = 1
 	end
-	
-	GG.UnitSpawnerQueueListSpawn(spawnList,math.random(1,mapSizeX),math.random(1,mapSizeZ),GaiaTeamID)
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "WRECKTEST")
+	GG.UnitSpawnerCompositionSpawner(wreckList,x,z,GaiaTeamID)
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "WRECKTEST")
+	GG.UnitSpawnerQueueCompositionSpawn(400,wreckList,x,z,GaiaTeamID)
 end
 
 local function CompositionBuilderTest()
@@ -487,25 +534,35 @@ local function CompositionBuilderTest()
 		},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}}
 	)
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	GG.UnitSpawnerQueueListSpawn(spawnList,x,z,GaiaTeamID,nil)
-	Spring.MarkerAddPoint(x, 0, z, "TEST!")
+	Spring.MarkerAddPoint(x, 0, z, "COMPOSITIONTEST")
+
+	GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID,nil)
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "COMPOSITIONTEST")
+	GG.UnitSpawnerQueueCompositionSpawn(300,spawnList,x,z,GaiaTeamID,nil)
+	
+end
+
+local function TestCalls()
+	local test = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
+	Spring.Utilities.TableEcho(test)
+	
+	Spring.Echo("spawningTest")
+	spawningTest()
+	Spring.Echo("compositionTest")
+	CompositionBuilderTest()
 end
 
 function gadget:GameStart()
 	Y_OFFSET = 20 -- The offset seems in flavour for drops, though is silly for pregame wrecks and structures
 	
-	--local test = GetUnitDefListByGroupSectionAndMoveType(taggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
-	--Spring.Utilities.TableEcho(test)
+	--TestCalls()
 	
-	--local staticUnits, movetypeDefID, movetypes = VFS.Include("LuaRules/Configs/CAI/unitMovetype.lua")
-	--Spring.Utilities.TableEcho(movetypeDefID)
-	
-	--Spring.Utilities.TableEcho(taggedUnitDefNames)
-	--Spring.Echo("spawningTest")
-	--spawningTest()
-	--Spring.Echo("compositionTest")
-	--CompositionBuilderTest()
-	
+end
+
+function gadget:GameFrame(f)
+	CheckQueuedSpawns(f)
 end
 
 GG.UnitSpawnerCheckTagInGroupMatch = CheckTagInGroupMatch
@@ -516,4 +573,5 @@ GG.UnitSpawnerGetRandomUnitsFromDefListByCount = GetRandomUnitsFromDefListByCoun
 
 GG.UnitSpawnerAddCompositionLists = AddCompositionLists
 GG.UnitSpawnerCompositionBuilder = CompositionBuilder
-GG.UnitSpawnerQueueListSpawn = QueueListSpawn
+GG.UnitSpawnerCompositionSpawner = CompositionSpawner
+GG.UnitSpawnerQueueCompositionSpawn = QueueCompositionSpawn
