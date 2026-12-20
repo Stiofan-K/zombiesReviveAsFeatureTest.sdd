@@ -17,7 +17,7 @@ return { chicken_pigeon = {
   cruiseAltitude      = 200,
 
   customParams        = {
-    unit_class_tags = {sectiontags = "chickens", classtags = "bomberLight"},
+    unit_class_tags = {sectiontags = "chickens", classtags = {"scout","bomberLight"}},
   },
 
   explodeAs           = [[NOWEAPON]],
