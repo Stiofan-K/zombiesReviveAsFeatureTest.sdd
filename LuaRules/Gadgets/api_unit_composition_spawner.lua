@@ -276,7 +276,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 			budgetFraction = data.budgetFraction or budgetFraction
 			multiRandomise = data.multiRandomise or multiRandomise
 			minUnits = data.minUnits or minUnits
-			maxUnits = data.maxUnit or maxUnits
+			maxUnits = data.maxUnits or maxUnits
 			wreckChance = data.wreckChance or wreckChance
 			spacing = data.spacing or spacing
 			spawnPattern = data.spawnPattern or spawnPattern
@@ -295,6 +295,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 		--Spring.Echo(budgetFraction)
 		--Spring.Echo(budgetTotalFractions)
 		--Spring.Utilities.TableEcho(classGroups)
+		--Spring.Echo(classGroups)
 		--Spring.Echo(maxUnits)
 		
 		--A specific unitDefName is supplied

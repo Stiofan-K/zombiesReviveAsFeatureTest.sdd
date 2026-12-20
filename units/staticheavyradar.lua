@@ -15,7 +15,7 @@ return { staticheavyradar = {
   corpse                        = [[DEAD]],
 
   customParams                  = {
-    unit_class_tags = {sectiontags = "baseGame", classtags ="radar"},
+    unit_class_tags = {sectiontags = "baseGame", classtags ={"radar","staticSupport"}},
     modelradius    = [[16]],
     removewait     = 1,
     removestop     = 1,

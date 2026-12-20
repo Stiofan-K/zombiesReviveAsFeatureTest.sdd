@@ -39,11 +39,11 @@ local PLACEMENT_CHECK_ID = UnitDefNames["staticrearm"].id -- a lil bigger, but s
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
-local AUTO_MAP_CAMP_COUNT_BASE_MULT = 1/100
+local AUTO_MAP_CAMP_COUNT_BASE_MULT = 2/100
 local AUTO_MAP_CAMP_VALUE_BASE_MULT = 70/100 -- flattening the value curve
 local AUTO_CAMP_VALUE_OFFSET = 1000
 
-local AUTO_MIN_CAMP_COUNT_MULT = 0.3
+local AUTO_MIN_CAMP_COUNT_MULT = 0.2
 
 local NEUTRAL_ADDITIONAL_WRECK_RATIO = 0.6
 local NEUTRAL_MOBILE_MIN = 30
@@ -197,11 +197,15 @@ end
 
 local function SpendAllBudget(budget,compositions,defaultParams)
 	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+	--Spring.Echo("Budget remaining: " .. budget)
 	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	--Spring.Utilities.TableEcho(previousUnitComposition)
 	local nextUnitComposition = {}
 	local iteration = 0
 	while budget > 100 and iteration < 10 do -- most things have something that will go under this
+		--Spring.Echo("Budget remaining: " .. budget)
 		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
+		--Spring.Utilities.TableEcho(nextComposition)
 		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
 		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
 		iteration = iteration + 1
@@ -250,8 +254,8 @@ local function PatrolAroundCamp(x,z,unitID)
 	local unitPosX2,unitPosZ2 = 2*x-unitPosX,2*z-unitPosZ
 	
 	--TODO have another look at this
-	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-100,100),0,z + math.random(-100,100)},CMD.OPT_SHIFT)
-	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX2 + math.random(-100,100),0,unitPosZ2 + math.random(-100,100)},CMD.OPT_SHIFT)
+	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-200,200),0,z + math.random(-200,200)},CMD.OPT_SHIFT)
+	Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX2 + math.random(-200,200),0,unitPosZ2 + math.random(-200,200)},CMD.OPT_SHIFT)
 	--Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-300,300),0,z + math.random(-300,300)},CMD.OPT_SHIFT)
 	--Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX + math.random(-100,100),0,unitPosZ + math.random(-100,100)},CMD.OPT_SHIFT)
 end
@@ -377,23 +381,26 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	--Spring.Utilities.TableEcho(unitComposition)
 	local unitIDs1Pod = nil
 	local unitIDs2Pod = nil
+	local advGeo = math.random() > 0.5
 	local teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
 	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,teamID,localNoGoZones)
-	HandleCampUnits(x,z,unitIDs1Pod)
+
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then
-		GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID)
-		GG.MapUtilityBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		unitIDs1Pod = Spring.Utilities.MergeTable(unitIDs1Pod, GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID))
+		unitIDs1Pod = Spring.Utilities.MergeTable(unitIDs1Pod, GG.MapUtilityBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,advGeo))
 	end
+	HandleCampUnits(x,z,unitIDs1Pod)
 	--Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
 	
 	
 	teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
 	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x2,z2,teamID,localNoGoZones)
-	HandleCampUnits(x2,z2,unitIDs2Pod)
+
 	if sectionGroups ~= CHICKEN_SECTION_GROUPS then -- nogozones make the order of opperations not matter for spawning these later, so thats neat!
-		GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID)
-		GG.MapUtilityBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,(math.random()>0.5))
+		unitIDs2Pod = Spring.Utilities.MergeTable(unitIDs2Pod, GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID))
+		unitIDs2Pod = Spring.Utilities.MergeTable(unitIDs2Pod, GG.MapUtilityBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,advGeo))
 	end
+	HandleCampUnits(x2,z2,unitIDs2Pod)
 	--Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
 end
 
@@ -414,7 +421,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	budgetSplits = split_integer(totalCampBudget,splitCount,700)
 	--table.sort(budgetSplits) -- sorting makes the center capm the largest
 	
-	Spring.Utilities.TableEcho(budgetSplits)
+	--Spring.Utilities.TableEcho(budgetSplits)
 	
 	if thereBeUnevenCamps then
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
@@ -453,11 +460,12 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			end
 				teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
 				unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
-				HandleCampUnits(mapSizeX/2,mapSizeZ/2,unitIDs)
+				
 				if not thereBeChickens then
-					GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID)
-					GG.MapUtilityBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5))
+					unitIDs = Spring.Utilities.MergeTable(unitIDs, GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID))
+				 	unitIDs = Spring.Utilities.MergeTable(unitIDs, GG.MapUtilityBuildGeosInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID,(math.random()>0.5)))
 				end
+				HandleCampUnits(mapSizeX/2,mapSizeZ/2,unitIDs)
 			--Spring.MarkerAddPoint(mapSizeX/2, 0, mapSizeZ/2, "Reports of Remnants")
 		end
 	end
@@ -556,7 +564,8 @@ local function SetupNeutralAndWreckSpawn()
 		local campsToSpawn = 0
 		local maxCamps = count
 		local minCamps = math.ceil(count * AUTO_MIN_CAMP_COUNT_MULT) -- should always be 1 anyhow
-		if maxCamps < 1 then
+		Spring.SendPublicChat(minCamps .. " " .. maxCamps)
+		if maxCamps < 1 and count < 1 then
 			campsToSpawn = 1
 		else
 			campsToSpawn = math.random(minCamps,maxCamps)
