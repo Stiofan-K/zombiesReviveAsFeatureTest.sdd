@@ -12,7 +12,6 @@ return { hoverminer = {
   corpse              = [[DEAD]],
 
   customParams        = {
-    unit_class_tags = {sectiontags = "extraUnits", classtags ={"riot","skirm","support"}},
     modelradius    = [[25]],
     turnatfullspeed_hover = [[1]],
   },

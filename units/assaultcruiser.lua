@@ -16,7 +16,6 @@ return { assaultcruiser = {
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "extraUnits", classtags ={"assault","antiSub","striderDemi"}},
   },
 
   explodeAs              = [[BIG_UNIT]],

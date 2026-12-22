@@ -1,4 +1,4 @@
-return { extrahauler = {
+return { extrahauler = { -- By jh_dreemur
   name                   = [[Hauler]],
   description            = [[Shielded Laser Riot/Assault Bot]],
   acceleration           = 0.75,
