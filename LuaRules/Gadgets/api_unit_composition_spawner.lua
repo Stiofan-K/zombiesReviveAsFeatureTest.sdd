@@ -101,7 +101,8 @@ local function GetUnitDefListByClassGroupGroupSectionAndMoveType(taggedUnitDefNa
 end
 
 local function GetRandomUnitsFromDefListByCount(targetCount,unitDefNameList,multiRandomise)
-	if not unitDefNameList then
+	if not unitDefNameList or unitDefNameList == {} then
+		Spring.Echo("unitDefList for compbuilder ended up empty")
 		return {}, 0
 	end
 	local returnCost = 0
@@ -135,9 +136,8 @@ end
 
 
 local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRandomise,maxUnits)
-	if not unitDefNameList then
-		--Spring.Echo("unitDefName ended up empty")
-		--Spring.Echo(unitDefNameList)
+	if not unitDefNameList or unitDefNameList == {} then
+		Spring.Echo("unitDefList for compbuilder ended up empty")
 		return {},budget,0
 	end
 	local unitDefArrayKeys = {}
@@ -545,7 +545,7 @@ local function CompositionBuilderTest()
 	
 end
 
-local function TestCalls()
+local function TestFuncs()
 	local test = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
 	Spring.Utilities.TableEcho(test)
 	
@@ -558,7 +558,8 @@ end
 function gadget:GameStart()
 	Y_OFFSET = 20 -- The offset seems in flavour for drops, though is silly for pregame wrecks and structures
 	
-	--TestCalls()
+	Spring.Echo("Unit Composition Spawner API loaded")
+	TestFuncs()
 	
 end
 
