@@ -17,7 +17,7 @@ return { extrahauler = { -- By jh_dreemur
   corpse                 = [[DEAD]],
 
   customParams           = {
-    unit_class_tags = {sectiontags = "extraUnits", classtags ={"assault","riot"}},
+    unit_class_tags = {sectiontags = "extraUnits", classtags = {"assault","riot"}},
     
     modelradius       = [[7]],
     cus_noflashlight  = 1,

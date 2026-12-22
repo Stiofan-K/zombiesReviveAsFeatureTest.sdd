@@ -42,7 +42,7 @@ local queuedSpawns = {}
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
 
--- adds 2 Unit Lists together! accounts for different "spellings"
+-- adds Unit List lists together! accounts for different "spellings"
 local function AddCompositionLists(tableList)
 	local returnList = {}
 	for index, table in ipairs(tableList) do
@@ -144,11 +144,7 @@ local function GetRandomUnitsFromDefListForCost(budget,unitDefNameList,multiRand
 	local returnUnitArray = {}
 	local remainingBudget = budget
 	local unitCount = 0
-	local shuffledUnitDefNameList = unitDefNameList
-	if not shuffledUnitDefNameList then
-		--There is some typo I cant seem to find that will run into issues on nil here
-		shuffledUnitDefNameList = {[[amphimpulse]],[[amphraid]],[[hoverdepthcharge]],[[hoverraid]],[[amphriot]],}
-	end
+	local shuffledUnitDefNameList = unitDefNameList -- to copy or not to copy... shouldnt make much difference
 	Spring.Utilities.PermuteList(shuffledUnitDefNameList)
 	local unitDefName
 	local unitCost
@@ -361,10 +357,10 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 end
 
 -- Spawns unit compositions/Lists at a given x,z position for a given teamID, with optional noGoZones to avoid
--- { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
--- alternate queue type {"vehriot" = 2, "cloakassault" = 3}
+-- Example Unit composition: { { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}}
+-- alternate queuedSpawns {"vehriot" = 2, "cloakassault" = 3}
 local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGoZonesInput)
-	local theseNoGoZones = noGoZonesInput --we return a new list of nogozones, idk if its better practise to assume the inital array gets them or not
+	local noGoZones = noGoZonesInput --we return a new list of nogozones, idk if its better practice to assume the inital array keeps them or not
 	local spawnedUnits = {}
 	local timeToGroundOffset = 5
 	local localX,localZ = xInput,zInput
@@ -403,7 +399,7 @@ local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGo
 			end
 			--Spring.MarkerAddPoint(localX, 0, localZ, "search Start")
 			local facing,sX,sZ,searchSuccess = 0,0,0,false -- no point but oh well
-			localX,localZ,facing,sX,sZ,searchSuccess = GG.NoGoZonesGetValidSpawnPositionForUnit(UnitDefNames[unitDefName].id,{localX,localZ},false,theseNoGoZones)
+			localX,localZ,facing,sX,sZ,searchSuccess = GG.NoGoZonesGetValidSpawnPositionForUnit(UnitDefNames[unitDefName].id,{localX,localZ},false,noGoZones)
 			if searchSuccess then
 				local localY = Spring.GetGroundHeight(localX, localZ) + Y_OFFSET 
 				if dropPod then
@@ -422,7 +418,7 @@ local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGo
 				if not localSpacing then
 					localSpacing = math.random (SPACING_MIN,SPACING_MAX)
 				end
-				theseNoGoZones = GG.NoGoZonesAddNoGoZone(localX,localZ,math.max(sX, sZ)+localSpacing,theseNoGoZones)
+				noGoZones = GG.NoGoZonesAddNoGoZone(localX,localZ,math.max(sX, sZ)+localSpacing,noGoZones)
 				if buildProgress and buildProgress < 1 then
 					Spring.SetUnitHealth(unitID, {build = buildProgress})
 				elseif spawnAsWreckChance == 1 or spawnAsWreckChance > math.random() then
@@ -430,7 +426,7 @@ local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGo
 					if featureID then
 						Spring.TransferFeature(featureID,GaiaTeamID)--wrecks being neutral team seems good! makes base outlines decently visible
 					end
-					--TODO for factories this causes a looping error in the factory flattening gadget until something else placed/created. Seems to be harmless, but is best handled still...
+					--TODO for factories this causes a looping error in the factory flattening gadget until something else is placed/created. Seems to be harmless, but is best handled still...
 					Spring.DestroyUnit(unitID,false,true,nil,true)
 				else
 					spawnedUnits[unitID] = true
@@ -447,7 +443,7 @@ local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGo
 		end
 		-- This also may be the place to do offsets or a "direction" of growth for the spawner
 	end
-	return spawnedUnits, theseNoGoZones
+	return spawnedUnits, noGoZones
 end
 
 local function CheckQueuedSpawns(frame)
@@ -478,39 +474,44 @@ end
 -- TODO remove or keep functions that show off how stuff works?
 local function spawningTest()
 	local spawnList = {}
+	-- class groupings include all sections, so will have chickens and extras
 	-- For Cost test
-	local riot = GetRandomUnitsFromDefListForCost(2000,classGroupings.riot)
+	local riot = GetRandomUnitsFromDefListForCost(2000,classGroupings.riot) -- 2k cost of one riot
 	-- for cost test, with multirandom
-	local assault = GetRandomUnitsFromDefListForCost(2000,classGroupings.assault,true)
+	local assault = GetRandomUnitsFromDefListForCost(2000,classGroupings.assault,true) --2k cost of any assaults
 	
 	-- count test
-	local raider = GetRandomUnitsFromDefListByCount(3,classGroupings.raider)
+	local chickens = GetRandomUnitsFromDefListByCount(3,sectionGroupings.chickens) -- 3 identical chickens
 	-- count test, with multirandom
-	local skirm = GetRandomUnitsFromDefListByCount(3,classGroupings.skirm,true)
+	local skirm = GetRandomUnitsFromDefListByCount(3,classGroupings.skirm,true) 	-- 3 random skirms
 	
 	-- direct insert test
-	local dante = {striderdante = 1,athena = 2}
+	local dante = {striderdante = 1,athena = 2} -- 1 dante 2 athena
 	-- complex direct insert test
-	local aa = {
-		{unitDefName = [[vehaa]], unitCount = 3, wreckChance = 0.5, spacing = 1000}, -- spacing accounts for future spawns, so order does matter sorta
-		{unitDefName = [[spideraa]], unitCount = 3, wreckChance = 1, spacing = 1}
+	local aa = { -- 3 crashers, each with 50% chance to be a wreck. 3 tarantula wrecks
+		{unitDefName = "vehaa", unitCount = 3, wreckChance = 0.5, spacing = 1000}, -- spacing accounts for future spawns, so order does matter
+		{unitDefName = "spideraa", unitCount = 3, wreckChance = 1, spacing = 1}
 	}
-	spawnList = GG.UnitSpawnerAddCompositionLists({raider,riot,skirm,assault,dante,aa})
+
+	-- adding compositions normalises them to the more complex spelling to allow duplicates in units and further editing
+	spawnList = GG.UnitSpawnerAddCompositionLists({chickens,riot,skirm,assault,dante,aa})
 
 	
-
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST")
+
+	-- TODO? These markers print lots of "wrapped text" etc to console for some reason. 
+	-- Annoying, not harmful but idk what causes it, feel free to comment out.
+	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST") 
 	GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST")
-	GG.UnitSpawnerQueueCompositionSpawn(500,spawnList,x,z,GaiaTeamID)
+	Spring.MarkerAddPoint(x, 0, z, "DELAYED SpawnTEST")
+	GG.UnitSpawnerQueueCompositionSpawn(500,spawnList,x,z,GaiaTeamID) --Queued spawn at fram 500 or more.
 	
 
 	local wreckList = table.copy(spawnList)
 	--mass editing test
-	for index, value in ipairs(wreckList) do
+	for index, value in ipairs(wreckList) do -- all units are given a wreckchange of 100%
 		value.wreckChance = 1
 	end
 
@@ -519,46 +520,51 @@ local function spawningTest()
 	GG.UnitSpawnerCompositionSpawner(wreckList,x,z,GaiaTeamID)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	Spring.MarkerAddPoint(x, 0, z, "WRECKTEST")
+	Spring.MarkerAddPoint(x, 0, z, "DELAYED WRECKTEST")
 	GG.UnitSpawnerQueueCompositionSpawn(400,wreckList,x,z,GaiaTeamID)
 end
 
 local function CompositionBuilderTest()
-	local spawnList = GG.UnitSpawnerCompositionBuilder(
+	local spawnList, excess = GG.UnitSpawnerCompositionBuilder(
 	10000,
 		{
-			{classGroup = "factory", maxUnits = 1},{classGroup = "staticcon", maxUnits = 3},
+			{classGroup = "factory", maxUnits = 1},
+			{classGroup = "staticcon", maxUnits = 3},
+			{classGroup = "riot", maxUnits = 3, sectionGroups = {"extraUnits"},multirandomise = true},
 			assault = 1,
-			--skirm = 1,
-			--turretLight = 1,
-			--energypylon = 1
-		},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}}
+			skirm = 1,
+			turretLight = 1,
+			energypylon = 1
+		},{sectionGroups = {"baseGame"},movementGroups = {"veh","bot","hover"}}
 	)
-	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
-	Spring.MarkerAddPoint(x, 0, z, "COMPOSITIONTEST")
 
-	GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID,nil)
+	Spring.Echo("excess =" .. excess)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "COMPOSITIONTEST")
+	local unitIds = GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID,nil)
+
+	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
+	Spring.MarkerAddPoint(x, 0, z, "DELAYED COMPOSITIONTEST")
 	GG.UnitSpawnerQueueCompositionSpawn(300,spawnList,x,z,GaiaTeamID,nil)
 	
 end
 
 local function TestFuncs()
-	local test = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
-	Spring.Utilities.TableEcho(test)
+	local skirmishers = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
+	Spring.Utilities.TableEcho(skirmishers)
 	
 	Spring.Echo("spawningTest")
 	spawningTest()
 	Spring.Echo("compositionTest")
 	CompositionBuilderTest()
+
+	--Spring.Utilities.TableEcho(classGroupings.riot)
+	--Spring.Utilities.TableEcho(sectionGroupings.chickens)
 end
 
 function gadget:GameStart()
 	Y_OFFSET = 20 -- The offset seems in flavour for drops, though is silly for pregame wrecks and structures
-	
-	Spring.Echo("Unit Composition Spawner API loaded")
 	TestFuncs()
 	
 end

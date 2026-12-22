@@ -14,8 +14,7 @@ return { hoverskirm2 = {
   collisionVolumeType    = [[ellipsoid]],
   corpse              = [[DEAD]],
 
-  customParams        = {
-    unit_class_tags = {sectiontags = "extraUnits", classtags ={"assault","riot"}}, --Hoverskirm 2 eh
+  customParams        = {--Hoverskirm 2 eh
     modelradius    = [[25]],
     turnatfullspeed_hover = [[1]],
   },
