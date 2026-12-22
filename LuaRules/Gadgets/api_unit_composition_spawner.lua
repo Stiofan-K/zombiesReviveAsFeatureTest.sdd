@@ -537,7 +537,7 @@ local function CompositionBuilderTest()
 			energypylon = 1
 		},{sectionGroups = {"baseGame"},movementGroups = {"veh","bot","hover"}}
 	)
-
+	--There is a questiong of how to handle excess, but returning seems best since one can then decide
 	Spring.Echo("excess =" .. excess)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
