@@ -35,15 +35,15 @@ local function stringToTable(str)
     return result
 end
 
-local unitClassTagByName = { -- stand in for custom params, we could copy this to make the right thingy but for now this is fine
+local unitClassTagByName = { -- defaults that can be overwritten or added to with custom params
     amphaa = { sectiontags = "baseGame", classtags = "antiAir" },
     amphassault = { sectiontags = "baseGame", classtags = "striderDemi" },
     amphbomb = { sectiontags = "baseGame", classtags = "bomb" },
     amphcon = { sectiontags = "baseGame", classtags = "constructor" },
     amphfloater = { sectiontags = "baseGame", classtags = "skirm" },
-    amphimpulse = { sectiontags = "baseGame", classtags = { "raider", "riot" } },
+    amphimpulse = { sectiontags = "baseGame", classtags = { "raider", "riot" , "antiSub"} },
     amphlaunch = { sectiontags = "baseGame", classtags = "support" },
-    amphraid = { sectiontags = "baseGame", classtags = "raider" },
+    amphraid = { sectiontags = "baseGame", classtags = { "raider", "antiSub" } },
     amphriot = { sectiontags = "baseGame", classtags = "riot" },
     amphsupport = { sectiontags = "baseGame", classtags = "skirm" },
     amphtele = { sectiontags = "baseGame", classtags = "support" },
@@ -243,7 +243,7 @@ local unitClassTagByName = { -- stand in for custom params, we could copy this t
     turretmissile = { sectiontags = "baseGame", classtags = "turretLight" },
     turretriot = { sectiontags = "baseGame", classtags = "turretRiot" },
     turretsunlance = { sectiontags = "baseGame", classtags = { "turretHeavy", "turretSkirm" } },
-    turrettorp = { sectiontags = "baseGame", classtags = { "turretLight", "turretAntiSub" }, movementtags = { "sea" } },
+    turrettorp = { sectiontags = "baseGame", classtags = { "turretLight", "turretAntiSub" }, movementtags = { "sea", "static"} },
     vehaa = { sectiontags = "baseGame", classtags = "antiAir" },
     veharty = { sectiontags = "baseGame", classtags = "artillery" },
     vehassault = { sectiontags = "baseGame", classtags = "assault" },
@@ -285,7 +285,7 @@ local unitClassTagByName = { -- stand in for custom params, we could copy this t
     pw_metal = { sectiontags = "planetWars", classtags = { "ecoHeavy" } },
     pw_mine = { sectiontags = "planetWars", classtags = "ecoSupport" },
     pw_mine2 = { sectiontags = "planetWars", classtags = "ecoSupport" },
-    -- pw_mine3 = { sectiontags = "planetWars", classtags = "ecoSupport" }, -- Looks the same as Ancient fab, which is a more fitting thing
+    -- pw_mine3 = { sectiontags = "planetWars", classtags = "ecoSupport" }, -- Looks the same as Ancient fab, which is a more fitting/exciting thing
     pw_storage = { sectiontags = "planetWars", classtags = { "ecoSupport", "greeble" } },
     pw_techlab = { sectiontags = "planetWars", classtags = "greeble" }, -- still unsure
     pw_warpjammer = { sectiontags = "planetWars", classtags = { "staticStrategic", "staticSupport" } },
@@ -339,17 +339,19 @@ for unitDefID = 1, #UnitDefs do
         -- TODO could also do this for factories they come from :o
 
         --TODO might be worth doing this in the unitMovetype.lua under cai?
+        --TODO structures have no overlapping classtags with moving units since their use is so differenct, but it is technically possible. 
+        --I am a little unusure how to handle this best, but adding static to the end of movetags seems okay.
         if unitClassTags and unitClassTags.movementtags then
             movementTags = unitClassTags.movementtags
         else
             if movementTags[1] == "static" and ud.minWaterDepth and ud.minWaterDepth > 0 then
-                movementTags = { "sea" }
+                movementTags = { "sea", "static" }
             end
             if movementTags[1] == "static" and (not ud.maxWaterDepth or ud.maxWaterDepth > 10) then
-                movementTags = { "amph", "hover" }
+                movementTags = { "amph", "hover", "static" }
             end
             if movementTags[1] == "static" then
-                movementTags = { "bot" }
+                movementTags = { "bot", "static" }
             end
         end
 
@@ -359,5 +361,9 @@ for unitDefID = 1, #UnitDefs do
 end
 
 --TODO it might be useful to merge some categories in overarching ones.
+-- All turrets
+-- all aa turrets
+-- all ground units
+-- all factory specific units maybe?
 
 return classGroupings, sectionGroupings, taggedUnitDefNames, taggedUnitDefIDs
