@@ -107,7 +107,7 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 
 	unitCount = math.floor(unitCount)
 	
-	local unitCost = UnitDefNames[unitDefName].cost or 200
+	local unitCost = UnitDefNames[unitDefName].metalCost or 200
 	local availableBudget = waveToModify.waveBudget
 	if unitCount > 0 then
 		local costOfUnits = unitCount * unitCost
@@ -261,7 +261,14 @@ local function InitTestFuncs()
 			})
 			AddWave({
 				teamID = value,
-				spawnFrame = 200,
+				spawnFrame = 1000,
+				unitComposition = {striderdante = 3},
+				budget = 0,
+				nonEditable = true,
+			})
+			AddWave({
+				teamID = value,
+				spawnFrame = 500,
 				unitComposition = {striderdante = 3},
 				budget = 1000,
 			})
@@ -307,7 +314,7 @@ function gadget:RecvLuaMsg(message, playerID)
 end
 
 function gadget:Initialize()
-	--InitTestFuncs()
+	InitTestFuncs()
 end
 
 function gadget:GamePreLoad()
