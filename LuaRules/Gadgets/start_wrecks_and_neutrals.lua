@@ -103,6 +103,8 @@ for index, allyTeamID in ipairs(Spring.GetAllyTeamList()) do
 		initalAllianceCount = initalAllianceCount +1
 	end
 end
+
+local minMirroredCount = math.max(initalAllianceCount,2)
 local neutralAllyTeamID = GaiaAllyTeamID
 local startingNeutralsTeamInput = tonumber(modOptions.starting_neutrals_team) or 0
 
@@ -142,7 +144,7 @@ local function split_integer(totalBudget, splitCount, min_val)
     min_val = min_val or 0
 	splitCount = splitCount or 1
 	
-	if splitCount == 1 then
+	if splitCount == 0 then
         return { totalBudget }
     end
 	
@@ -325,41 +327,61 @@ local function HandleCampGameStart()
 	end
 end
 
-local function GetCampSpawnPairPositions(ignoreStartbox)
-	local mapOffsetX, mapOffsetZ = NEUTRAL_EDGE_OFFSET, NEUTRAL_EDGE_OFFSET
-	local x,z = math.random(mapOffsetX,mapSizeX-mapOffsetX),math.random(mapOffsetZ,mapSizeZ-mapOffsetZ)
-	local x2,z2
-	local iteration = 0
-	x,z = GG.NoGoZonesGetValidSpawnPositionForUnit(PLACEMENT_CHECK_ID,{x,z},true,localNoGoZones)
-	x2,z2 = mapSizeX-x,mapSizeZ-z
-	-- My startbox jutsu has improved!! 
-	while 
-	(GG.MapUtilityCheckAnyCircularStartboxOverlap(x,z,STARTBOX_CIRCLE_CHECK_RADIUS) and not ignoreStartbox) or 
-	(GG.MapUtilityCheckAnyCircularStartboxOverlap(x2,z2,STARTBOX_CIRCLE_CHECK_RADIUS) and not ignoreStartbox) or 
-	GG.MapUtilityCheckLavaOrRoughTerrain(x,z) or 
-	GG.MapUtilityCheckLavaOrRoughTerrain(x2,z2) do
-		x,z = math.random(mapOffsetX,mapSizeX-mapOffsetX),math.random(mapOffsetZ,mapSizeZ-mapOffsetZ)
-		x,z = GG.NoGoZonesGetValidSpawnPositionForUnit(PLACEMENT_CHECK_ID,{x,z},true,localNoGoZones)
-		x2,z2 = mapSizeX-x,mapSizeZ-z
-		if iteration > 10 then
-			x,z = mapSizeX/2,mapSizeZ/2
-			x2,z2 = mapSizeX-x,mapSizeZ-z
-			break
-		end
-		iteration = iteration +1
+local function GetRotatedCampPositions(campCount,radius,startingAngle,offsetX, offsetZ)
+	local positions = {}
+	local centerX, centerZ = mapSizeX / 2, mapSizeZ / 2
+	local startingAngle = startingAngle or 0
+	local radius = radius or math.max(mapSizeX,mapSizeZ) * 0.8
+	for index = 1, campCount do
+		local angle = ((index - 1) * 2 * math.pi / campCount) + startingAngle
+		positions[index] = {
+			x = centerX + radius * math.cos(angle),
+			z = centerZ + radius * math.sin(angle),
+		}
 	end
-	return x,z,x2,z2
+	return positions
 end
 
-local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWreckRatio,mapWaterRatio)
-	--we mirror for an attempt at fairness.
-	local x,z,x2,z2 = GetCampSpawnPairPositions(startBoxAreaRatio > 0.5)
-	local heighPos1, heighPos2 = Spring.GetGroundHeight(x,z),Spring.GetGroundHeight(x2,z2)
+local function GetCampSpawnPositions(campCount, ignoreStartbox)
+	for iteration = 1, 100 do
+		local radius = math.random(50,mapSizeX + mapSizeZ)
+		local startingAngle = math.random(360/campCount)
+		local positions = GetRotatedCampPositions(campCount,radius,startingAngle)
+		local positionsValid = true
+		for i = 1, campCount do
+			local position = positions[i]
+			if position.x <= 0 or position.x >= mapSizeX or position.z <= 0 or position.z >= mapSizeZ
+				or (not ignoreStartbox and GG.MapUtilityCheckAnyCircularStartboxOverlap(position.x, position.z, STARTBOX_CIRCLE_CHECK_RADIUS))
+				or GG.MapUtilityCheckLavaOrRoughTerrain(position.x, position.z) then
+				positionsValid = false
+				break
+			end
+		end
+		if positionsValid then
+			return positions
+		end
+		
+	end
+
+	local fallbackRadius = math.min(mapSizeX, mapSizeZ) * 0.7
+	return GetRotatedCampPositions(campCount,fallbackRadius,30)
+end
+
+local function SpawnCampSet(allCampBudget,campCount,sectionGroups,mobileRatio,additionalWreckRatio,mapWaterRatio)
+	local campBudget = allCampBudget/campCount
+	local campPositions = GetCampSpawnPositions(campCount, startBoxAreaRatio > 0.5)
 	local moveGroups = nil
 	
-	if (heighPos1 < -25 and heighPos2 < -25) or mapWaterRatio > 0.9 then -- we do ship things if both camps are in water
+	local campsInWater = 0
+	for i = 1, campCount do
+		local position = campPositions[i]
+		if Spring.GetGroundHeight(position.x, position.z) < -25 then
+			campsInWater = campsInWater + 1
+		end
+	end
+	if campsInWater == campCount or mapWaterRatio > 0.9 then -- we do ship things if all camps are in water
 		moveGroups = {"amph","hover","sea"}
-	elseif heighPos1 < -25 or heighPos2 < -25 or mapWaterRatio > 0.3 then -- we do amphibious things when only one is! or there is alot of water
+	elseif campsInWater > 0 or mapWaterRatio > 0.3 then -- use amphibious units when any camp is in water or there is a lot of water
 		moveGroups = {"amph","hover"}
 	end
 
@@ -400,29 +422,19 @@ local function SpawnCampPair(campBudget,sectionGroups,mobileRatio,additionalWrec
 	end
 	--Spring.Echo("Start neutrals")
 	--Spring.Utilities.TableEcho(unitComposition)
-	local unitIDs1Pod = nil
-	local unitIDs2Pod = nil
 	local advGeo = math.random() > 0.5
-	local teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-	unitIDs1Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,teamID,localNoGoZones)
+	for i = 1, campCount do
+		local position = campPositions[i]
+		local teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
+		local unitIDs, updatedNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition, position.x, position.z, teamID, localNoGoZones)
+		localNoGoZones = updatedNoGoZones
 
-	if sectionGroups ~= CHICKEN_SECTION_GROUPS then
-		unitIDs1Pod = Spring.Utilities.MergeTable(unitIDs1Pod, GG.MapUtilityBuildMexInRadius(x,z,MEX_SEARCH_RADIUS,teamID))
-		unitIDs1Pod = Spring.Utilities.MergeTable(unitIDs1Pod, GG.MapUtilityBuildGeosInRadius(x,z,MEX_SEARCH_RADIUS,teamID,advGeo))
+		if sectionGroups ~= CHICKEN_SECTION_GROUPS then
+			unitIDs = Spring.Utilities.MergeTable(unitIDs, GG.MapUtilityBuildMexInRadius(position.x, position.z, MEX_SEARCH_RADIUS, teamID))
+			unitIDs = Spring.Utilities.MergeTable(unitIDs, GG.MapUtilityBuildGeosInRadius(position.x, position.z, MEX_SEARCH_RADIUS, teamID, advGeo))
+		end
+		HandleCampUnits(position.x, position.z, unitIDs)
 	end
-	HandleCampUnits(x,z,unitIDs1Pod)
-	--Spring.MarkerAddPoint(x, 0, z, "Reports of Remnants") -- important as they arent visible globaly
-	
-	
-	teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-	unitIDs2Pod,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x2,z2,teamID,localNoGoZones)
-
-	if sectionGroups ~= CHICKEN_SECTION_GROUPS then -- nogozones make the order of opperations not matter for spawning these later, so thats neat!
-		unitIDs2Pod = Spring.Utilities.MergeTable(unitIDs2Pod, GG.MapUtilityBuildMexInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID))
-		unitIDs2Pod = Spring.Utilities.MergeTable(unitIDs2Pod, GG.MapUtilityBuildGeosInRadius(x2,z2,MEX_SEARCH_RADIUS,teamID,advGeo))
-	end
-	HandleCampUnits(x2,z2,unitIDs2Pod)
-	--Spring.MarkerAddPoint(x2, 0, z2, "Reports of Remnants")
 end
 
 local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,additionalWreckRatio)
@@ -432,17 +444,18 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	local thereBeUnevenCamps = false
 	local budgetSplits = {}
 	
-	if inputCampCount % 2 == 1 then
+	Spring.Echo(inputCampCount)
+	if inputCampCount % minMirroredCount == 1 then
 		thereBeUnevenCamps = true
-		inputCampCount = inputCampCount + 1
+		inputCampCount = inputCampCount + minMirroredCount
 	end
-	
-	local splitCount = math.floor(inputCampCount/2)
-	
+
+	local splitCount = math.floor(inputCampCount/minMirroredCount)
+
 	budgetSplits = split_integer(totalCampBudget,splitCount,700)
 	--table.sort(budgetSplits) -- sorting makes the center capm the largest
 	
-	--Spring.Utilities.TableEcho(budgetSplits)
+	Spring.Utilities.TableEcho(budgetSplits)
 	
 	if thereBeUnevenCamps then
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
@@ -450,8 +463,9 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		local thisMobileRatio = math.random(NEUTRAL_MOBILE_MIN,NEUTRAL_MOBILE_MAX)/100
 		local height = Spring.GetGroundHeight(mapSizeX/2,mapSizeZ/2)
 		--if the middle is too rough, or a pond on an otherwise non water map, we make 2 camps instead
-		if GG.MapUtilityCheckLavaOrRoughTerrain(mapSizeX/2,mapSizeZ/2) or (height < 0 and mapWaterRatio < 0.3) then			
-			unitIDs = SpawnCampPair(campBudget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
+		if GG.MapUtilityCheckLavaOrRoughTerrain(mapSizeX/2,mapSizeZ/2) or (height < -20 and mapWaterRatio < 0.3) then			
+			Spring.Echo("CHECK FAILED")
+			unitIDs = SpawnCampSet(campBudget,minMirroredCount,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 		else
 			local moveGroups = nil
 			if (height < -25 and mapWaterRatio > 0.3) or mapWaterRatio > 0.9 then -- we do ship things if were in water and theres a good bit of water
@@ -508,7 +522,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		local sectionGroups = nil
 		local thisMobileRatio = math.random(NEUTRAL_MOBILE_MIN,NEUTRAL_MOBILE_MAX)/100
 		--Spring.Echo(thisMobileRatio)
-		local theseUnitIDs = SpawnCampPair(budget/2,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
+		local theseUnitIDs = SpawnCampSet(budget,minMirroredCount,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 	end
 end
 
@@ -594,7 +608,7 @@ local function SetupNeutralAndWreckSpawn()
 		local campsToSpawn = 0
 		local maxCamps = count
 		local minCamps = math.ceil(count * AUTO_MIN_CAMP_COUNT_MULT) -- should always be 1 anyhow
-		Spring.SendPublicChat(minCamps .. " " .. maxCamps)
+		--Spring.SendPublicChat(minCamps .. " " .. maxCamps)
 		if maxCamps < 1 and count < 1 then
 			campsToSpawn = 1
 		else
@@ -656,5 +670,5 @@ function gadget:GameStart()
 	
 	HandleCampGameStart()
 	
-	--Statistics()
+	Statistics()
 end

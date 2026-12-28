@@ -77,15 +77,17 @@ local function CheckTagInGroupMatch(tagsToMatch,groupsToMatch)
 	return false
 end
 
-local function GetUnitDefListByClassGroupGroupSectionAndMoveType(taggedUnitDefNameTable,classGroups,sectionGroups,moveGroups)
+--TODO use default tablefuncs for this?
+local function GetUnitDefListByClassGroupGroupSectionAndMoveType(classGroups,sectionGroups,moveGroups,taggedUnitDefNameTable)
 	local returnUnitList
+	if not taggedUnitDefNameTable then
+		taggedUnitDefNameTable = defaultTaggedUnitDefNames
+	end
 	for unitDefName, unitDefTags in pairs(taggedUnitDefNameTable) do
 		--pyramid is meh, but break doesnt go to the next loop does it?
 		if not classGroups or CheckTagInGroupMatch(unitDefTags.classTags,classGroups) then
 			if not sectionGroups or CheckTagInGroupMatch(unitDefTags.sectionTags,sectionGroups) then
 				if not moveGroups or 
-				unitDefTags.movementTags[1] == "static" or 
-				-- this ends up with mostly BW in bombs as an issue maybe, other gs and planes are not bound to normal roles, they are too finiky for that
 				unitDefTags.movementTags[1] == "air" or 
 				CheckTagInGroupMatch(unitDefTags.movementTags,moveGroups) then
 					if not returnUnitList then
@@ -320,7 +322,7 @@ local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 				classGroups = {classGroups}
 				--Spring.Utilities.TableEcho(classGroups)
 			end
-			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitList,classGroups,sectionGroups,defaultMovementGroups)
+			local selectedUnitDefList = GetUnitDefListByClassGroupGroupSectionAndMoveType(classGroups,sectionGroups,defaultMovementGroups)
 			--Spring.Utilities.TableEcho(selectedUnitDefList)
 			typeComposition,excessBudget,unitCount = GetRandomUnitsFromDefListForCost(budgetToSpend,selectedUnitDefList,multiRandomise,maxUnits)
 			--Spring.Utilities.TableEcho(typeComposition)
@@ -551,7 +553,7 @@ local function CompositionBuilderTest()
 end
 
 local function TestFuncs()
-	local skirmishers = GetUnitDefListByClassGroupGroupSectionAndMoveType(defaultTaggedUnitDefNames,{"skirm"},{"baseGame","extraUnits"})
+	local skirmishers = GetUnitDefListByClassGroupGroupSectionAndMoveType({"skirm"},{"baseGame","extraUnits"})
 	Spring.Utilities.TableEcho(skirmishers)
 	
 	Spring.Echo("spawningTest")
