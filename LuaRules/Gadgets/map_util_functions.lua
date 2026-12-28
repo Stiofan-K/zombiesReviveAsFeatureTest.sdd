@@ -100,8 +100,8 @@ end
 --some maps have pretty big startboxes!
 --> if startboxes are more than half the usable map, we can ignore them from neutral immunity!
 
---TODO CHECK MEX MIN HEIGH TO IGNORE WATER!!?
---GUH THATS NOT TRUE GOOD THING TOO... maybe... idk
+--TODO CHECK MEX MIN HEIGH TO IGNORE WATER ON MAP EDGE!!?
+--GUH some maps will do other things
 local function GuesstimateUsableMapArea(resolution,checkUnitDefID) --optional Params
 	if not resolution then
 		resolution = 256
