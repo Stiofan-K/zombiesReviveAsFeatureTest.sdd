@@ -79,9 +79,10 @@ local function CheckAnyCircularStartboxOverlap(x,z,radius,checkDensity)
 end
 
 
-local function CheckLavaOrRoughTerrain(x,z,checkUnitDefID)
-	if not checkUnitDefID or not UnitDefs[checkUnitDefID] then
-		checkUnitDefID = AREA_CHECK_UNIT_DEF_ID
+local function CheckLavaOrRoughTerrain(x,z,checkUnitDefName)
+	local checkUnitDefID = AREA_CHECK_UNIT_DEF_ID
+	if checkUnitDefName and UnitDefNames[checkUnitDefName] then
+		checkUnitDefID = UnitDefNames[checkUnitDefName].id
 	end
 	local height = Spring.GetGroundHeight(x, z)
 	if (WATER_DAMAGE and height <= 0) or 
@@ -98,6 +99,9 @@ end
 --> we get a ratio of how much of the usable area is water!
 --some maps have pretty big startboxes!
 --> if startboxes are more than half the usable map, we can ignore them from neutral immunity!
+
+--TODO CHECK MEX MIN HEIGH TO IGNORE WATER!!?
+--GUH THATS NOT TRUE GOOD THING TOO... maybe... idk
 local function GuesstimateUsableMapArea(resolution,checkUnitDefID) --optional Params
 	if not resolution then
 		resolution = 256

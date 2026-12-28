@@ -213,27 +213,34 @@ end
 
 
 
-local function GetValidSpawnPositionForUnit(unitDefID, position, allowFailure, noGoZones)
+local function GetValidSpawnPositionForUnit(unitDefID, position, allowFailure, noGoZones,mexMinHeight,mexMaxHeight)
 	if not noGoZones then --Does it make sense to do this or would it be better to provide empty or the mex/geo nogozones?
 		if not globalNoGoZones then
 			globalNoGoZones = InitialiseNoGoZones()
 		end
 		noGoZones = globalNoGoZones
 	end
+	local minHeight = nil
+	local maxHeight = nil
+	if mexMinHeight then
+		local minHeight = Spring.GetGameRulesParam("mex_min_height")
+		if minHeight then
+				if minHeight > 0 then
+					minHeight = math.max(0, minHeight + mexMinHeight)
+				else
+					minHeight = minHeight - 60
+				end
+			end
+	end
 	
-	local minHeight = Spring.GetGameRulesParam("mex_min_height")
-	if minHeight then
-		if minHeight > 0 then
-			minHeight = math.max(0, minHeight - 60)
-		else
-			minHeight = minHeight - 60
+	if mexMaxHeight then
+		local maxHeight = Spring.GetGameRulesParam("mex_max_height")
+		if maxHeight then
+			maxHeight = maxHeight + mexMaxHeight
 		end
 	end
 	
-	local maxHeight = Spring.GetGameRulesParam("mex_max_height")
-	if maxHeight then
-		maxHeight = maxHeight + 300
-	end
+	
 	
 	local unitDef = UnitDefs[unitDefID]
 	
