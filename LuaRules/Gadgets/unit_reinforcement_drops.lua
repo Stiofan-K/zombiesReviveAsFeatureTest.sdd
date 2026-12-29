@@ -98,13 +98,13 @@ end
 
 local function SpendAllBudget(budget,compositions,defaultParams)
 	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
-	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local previousUnitComposition, budget = GG.UnitSpawner.CompositionBuilder(budget,nextComposition,defaultParams)
 	local nextUnitComposition = {}
 	local iteration = 0
 	while budget > 200 and iteration < 10 do -- most things have something that will go under this
 		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
-		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
-		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+		nextUnitComposition, budget = GG.UnitSpawner.CompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawner.AddCompositionLists({previousUnitComposition,nextUnitComposition})
 		iteration = iteration + 1
 	end
 	--Spring.Echo(budget) excess Printer
@@ -144,7 +144,7 @@ local function TeamReinforcements(allyTeamIDInput,budgetInput)
         -- everyone gets their own comps! yay!
         local defaultParams = {moveGroups = moveGroups, multiRandomise = false, spawnPattern = "centered"}
         local unitComposition = SpendAllBudget(budgetPerPlayer,reinforceCompositions,defaultParams)
-        local unitIDs = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,teamID,table.copy(mexAndGeoNoGoZones))
+        local unitIDs = GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,teamID,table.copy(mexAndGeoNoGoZones))
 
         
         for unitID, _ in pairs(unitIDs) do
@@ -178,17 +178,17 @@ local function GaiaReinforcements(budget)
             unitToSpawnOn = gaiaUnits[math.random(1,#gaiaBuildings)]
             local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
             -- Sit and wait when spawned on allies
-            GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
+            GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
             return
         end
         -- Lets not spawn on moving units
         --local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
         -- Sit and wait when spawned on allies
-        --GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID)
+        --GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,GaiaTeamID)
         -- return
     end
     -- move on your own
-    local unitIDs, noGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
+    local unitIDs, noGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
     for unitID, _ in pairs(unitIDs) do
         GG.Zombies.SetZombieBehavior(unitID)
     end

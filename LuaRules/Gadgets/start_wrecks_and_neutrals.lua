@@ -203,7 +203,7 @@ end
 local function SpendAllBudget(budget,compositions,defaultParams)
 	local nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 	--Spring.Echo("Budget remaining: " .. budget)
-	local previousUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
+	local previousUnitComposition, budget = GG.UnitSpawner.CompositionBuilder(budget,nextComposition,defaultParams)
 	--Spring.Utilities.TableEcho(previousUnitComposition)
 	local nextUnitComposition = {}
 	local iteration = 0
@@ -211,8 +211,8 @@ local function SpendAllBudget(budget,compositions,defaultParams)
 		--Spring.Echo("Budget remaining: " .. budget)
 		nextComposition = GetGroupCompositionByBudgetAndType(budget,compositions)
 		--Spring.Utilities.TableEcho(nextComposition)
-		nextUnitComposition, budget = GG.UnitSpawnerCompositionBuilder(budget,nextComposition,defaultParams)
-		previousUnitComposition = GG.UnitSpawnerAddCompositionLists({previousUnitComposition,nextUnitComposition})
+		nextUnitComposition, budget = GG.UnitSpawner.CompositionBuilder(budget,nextComposition,defaultParams)
+		previousUnitComposition = GG.UnitSpawner.AddCompositionLists({previousUnitComposition,nextUnitComposition})
 		iteration = iteration + 1
 	end
 	--Spring.Echo(budget) excess Printer
@@ -227,7 +227,7 @@ end
 local function GetMixedComposition(staticValue,mobileValue,defaultParams)
 	local mobileUnitComposition = SpendAllBudget(mobileValue,mobileCompositions,defaultParams)
 	local staticUnitComposition = SpendAllBudget(staticValue,staticCompositions,defaultParams)
-	return GG.UnitSpawnerAddCompositionLists({staticUnitComposition,mobileUnitComposition})
+	return GG.UnitSpawner.AddCompositionLists({staticUnitComposition,mobileUnitComposition})
 end
 
 
@@ -250,7 +250,7 @@ local function SetupUnitComposition(campValue,mobileRatio,defaultParams)
 		local staticBudget = remainingValue - mobileBudget
 		unitComposition = GetMixedComposition(staticBudget,mobileBudget,defaultParams)
 	end
-	local returnComposition = GG.UnitSpawnerAddCompositionLists({poiGroupComposition,unitComposition})
+	local returnComposition = GG.UnitSpawner.AddCompositionLists({poiGroupComposition,unitComposition})
 	return returnComposition
 end
 
@@ -399,7 +399,7 @@ local function SpawnCampSet(allCampBudget,campCount,sectionGroups,mobileRatio,ad
 	if thereBeChickens then
 		for index, value in ipairs(unitComposition) do
 			local unitSectionTags = defaultTaggedUnitDefNames[value.unitDefName].sectionTags
-			if not GG.UnitSpawnerCheckTagInGroupMatch(unitSectionTags,CHICKEN_SECTION_GROUPS) then
+			if not GG.UnitSpawner.CheckTagInGroupMatch(unitSectionTags,CHICKEN_SECTION_GROUPS) then
 				value.wreckChance = 1
 			else
 				value.buildProgress = nil
@@ -418,7 +418,7 @@ local function SpawnCampSet(allCampBudget,campCount,sectionGroups,mobileRatio,ad
 			value.wreckChance = 1
 			value.spacing = math.random(32,64)
 		end
-		unitComposition = GG.UnitSpawnerAddCompositionLists({unitComposition,wreckComposition})
+		unitComposition = GG.UnitSpawner.AddCompositionLists({unitComposition,wreckComposition})
 	end
 	--Spring.Echo("Start neutrals")
 	--Spring.Utilities.TableEcho(unitComposition)
@@ -426,7 +426,7 @@ local function SpawnCampSet(allCampBudget,campCount,sectionGroups,mobileRatio,ad
 	for i = 1, campCount do
 		local position = campPositions[i]
 		local teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-		local unitIDs, updatedNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition, position.x, position.z, teamID, localNoGoZones)
+		local unitIDs, updatedNoGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition, position.x, position.z, teamID, localNoGoZones)
 		localNoGoZones = updatedNoGoZones
 
 		if sectionGroups ~= CHICKEN_SECTION_GROUPS then
@@ -485,7 +485,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 			if thereBeChickens then
 				for index, value in ipairs(unitComposition) do
 					local unitSectionTags = defaultTaggedUnitDefNames[value.unitDefName].sectionTags
-					if not GG.UnitSpawnerCheckTagInGroupMatch(unitSectionTags,CHICKEN_SECTION_GROUPS) then
+					if not GG.UnitSpawner.CheckTagInGroupMatch(unitSectionTags,CHICKEN_SECTION_GROUPS) then
 						value.wreckChance = 1
 					else
 						value.buildProgress = nil
@@ -504,10 +504,10 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 					value.wreckChance = 1
 					value.spacing = math.random(32,64)
 				end
-				unitComposition = GG.UnitSpawnerAddCompositionLists({unitComposition,wreckComposition})
+				unitComposition = GG.UnitSpawner.AddCompositionLists({unitComposition,wreckComposition})
 			end
 				teamID = GetRandomTeamIDFromAllyTeam(neutralAllyTeamID)
-				unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
+				unitIDs,localNoGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,teamID,localNoGoZones)
 				
 				if not thereBeChickens then
 					unitIDs = Spring.Utilities.MergeTable(unitIDs, GG.MapUtilityBuildMexInRadius(mapSizeX/2,mapSizeZ/2,MEX_SEARCH_RADIUS*1.3,teamID))
@@ -544,9 +544,9 @@ local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 			--value.spacing = math.random(0,64)
 		end
 		
-		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x,z,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,GaiaTeamID,localNoGoZones)
 		Spring.MarkerAddPoint(x, 0, z, "Wreckfield") --people have eyes... but it may still be good to ping
-		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,x2,z2,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,x2,z2,GaiaTeamID,localNoGoZones)
 		Spring.MarkerAddPoint(x2, 0, z2, "Wreckfield")
 	end
 	--uneven number results in big map center field
@@ -557,44 +557,23 @@ local function SpawnWreckClump(wreckFieldCount,wreckFieldValue)
 			value.wreckChance = 1
 			--value.spacing = math.random(0,64)
 		end
-		unitIDs,localNoGoZones = GG.UnitSpawnerCompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID,localNoGoZones)
+		unitIDs,localNoGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID,localNoGoZones)
 	end
 end
 
 --could maybe be improved with mex analysis
 local function GuesstimateCampCountAndValueByMapArea(mapArea)
 	--LETS START GUESSTIMATING!!!
+	--> this was per camp budget, now has one budget for the whole map and dynamically splits it later
 	
-	--TODO this system could use improvement
-	-- maybe mex income additionals
-	-- only value, then should randomise into what sort of split of camps works. Large medium small, massive etcetc.
-	
-	-- count...
-	-- smallest maps are 8x8 so area 64 -- count can be 1-2, uneven camps are bigger and centered
-	-- some medium small maps are 10x12 so 120 -could stomach 2-3?
-	-- lets go with 45 area per camp base? with how maps work I would need a function to do it well..
-	-- but this estimation is okay
 	local campCount = math.ceil(autoNeutralsCountPercentMult/100 * AUTO_MAP_CAMP_COUNT_BASE_MULT * mapArea^1.1)
-	
-	
-	-- value...
-	-- 8x8 -> 64 so 64 * 100 -> 640m ?
-	-- seems a lil much since 
-	-- 10x12 -> 120 so 120 *100 -> 1200m for 2-3 camps?
-	-- we ball, trial and error
-	-- it may be smart to revamp things into a entire map budget split between the amount of camps rather than the inverse
-	-- though this scales the neutrals nicely Imo
-	--local campValue = mapArea * autoNeutralsMapToValue + AUTO_MAP_VALUE_OFFSET
-	
-	--> this was per camp budget, lets instead try making a budget for all camps that we split dynamically later
-	
 	local campValue = math.ceil(autoNeutralsValuePercentMult/100 * AUTO_MAP_CAMP_VALUE_BASE_MULT * mapArea^2) + AUTO_CAMP_VALUE_OFFSET
 	
 	return campCount, campValue
 end
 
----> input for count and value. Value is all camps now 
----> we add if desired, the generated count to that
+---> input for count and value. Value is all total for all camps
+---> if desired we add autogenerate values from a good guess of usable map area.
 local function SetupNeutralAndWreckSpawn()
 	
 	-- modoptions act as offsets to generated values if the automatic generation is enabled
@@ -670,5 +649,5 @@ function gadget:GameStart()
 	
 	HandleCampGameStart()
 	
-	Statistics()
+	--Statistics()
 end

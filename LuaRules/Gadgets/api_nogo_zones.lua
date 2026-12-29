@@ -345,7 +345,7 @@ GG.NoGoZonesCheckOverlapWithNoGoZone = CheckOverlapWithNoGoZone
 GG.NoGoZonesAddNoGoZone = AddNoGoZone
 GG.NoGoZonesGetValidSpawnPositionForUnit = GetValidSpawnPositionForUnit
 GG.NoGoZonesGetMexAndGeoNoGoZones = GetMexAndGeoNoGoZones
-GG.NoGoZonesSpawnUnit = SpawnUnit --TODO leftover from before and if this replaces map_pregame_structures then it should remain for compat purposes
+GG.NoGoZonesSpawnUnit = SpawnUnit --TODO leftover from before and if this replaces map_pregame_structures then it should likely remain for compat purposes or for simple usecases.
 
 function gadget:GameFrame(frame)
 	if flattenAreas then

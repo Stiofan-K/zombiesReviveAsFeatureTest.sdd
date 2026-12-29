@@ -466,7 +466,7 @@ local function QueueCompositionSpawn(spawnFrame,unitComposition,x,z,teamID,noGoZ
 	teamID = teamID or GaiaTeamID
 	x = x or math.random(1,mapSizeX)
 	z = z or math.random(1,mapSizeZ)
-	unitComposition = unitComposition or GG.UnitSpawnerCompositionBuilder(2000,{assault = 1},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}})
+	unitComposition = unitComposition or GG.UnitSpawner.CompositionBuilder(2000,{assault = 1},{sectionGroups = {"baseGame","extraUnits"},movementGroups = {"veh","bot","hover"}})
 	noGoZones = noGoZones or nil
 
 	queuedSpawns[#queuedSpawns + 1] = {spawnFrame = spawnFrame,unitComposition = unitComposition,x = x,z = z,teamID = teamID,noGoZones = noGoZones}
@@ -496,7 +496,7 @@ local function spawningTest()
 	}
 
 	-- adding compositions normalises them to the more complex spelling to allow duplicates in units and further editing
-	spawnList = GG.UnitSpawnerAddCompositionLists({chickens,riot,skirm,assault,dante,aa})
+	spawnList = GG.UnitSpawner.AddCompositionLists({chickens,riot,skirm,assault,dante,aa})
 
 	
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
@@ -504,7 +504,7 @@ local function spawningTest()
 	-- TODO? These markers print lots of "wrapped text" etc to console for some reason. 
 	-- Annoying, not harmful but idk what causes it, feel free to comment out.
 	Spring.MarkerAddPoint(x, 0, z, "SpawnTEST") 
-	GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID)
+	GG.UnitSpawner.CompositionSpawner(spawnList,x,z,GaiaTeamID)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "DELAYED SpawnTEST")
@@ -519,7 +519,7 @@ local function spawningTest()
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "WRECKTEST")
-	GG.UnitSpawnerCompositionSpawner(wreckList,x,z,GaiaTeamID)
+	GG.UnitSpawner.CompositionSpawner(wreckList,x,z,GaiaTeamID)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "DELAYED WRECKTEST")
@@ -527,7 +527,7 @@ local function spawningTest()
 end
 
 local function CompositionBuilderTest()
-	local spawnList, excess = GG.UnitSpawnerCompositionBuilder(
+	local spawnList, excess = GG.UnitSpawner.CompositionBuilder(
 	10000,
 		{
 			{classGroup = "factory", maxUnits = 1},
@@ -544,7 +544,7 @@ local function CompositionBuilderTest()
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "COMPOSITIONTEST")
-	local unitIds = GG.UnitSpawnerCompositionSpawner(spawnList,x,z,GaiaTeamID,nil)
+	local unitIds = GG.UnitSpawner.CompositionSpawner(spawnList,x,z,GaiaTeamID,nil)
 
 	local x,z = math.random(1,mapSizeX),math.random(1,mapSizeZ)
 	Spring.MarkerAddPoint(x, 0, z, "DELAYED COMPOSITIONTEST")
@@ -575,13 +575,17 @@ function gadget:GameFrame(f)
 	CheckQueuedSpawns(f)
 end
 
-GG.UnitSpawnerCheckTagInGroupMatch = CheckTagInGroupMatch
-GG.UnitSpawnerGetUnitDefListByGroupSectionAndMoveType = GetUnitDefListByClassGroupGroupSectionAndMoveType
+GG.UnitSpawner = {
+	--TODO replace with the generic tablefunc?
+	CheckTagInGroupMatch = CheckTagInGroupMatch, 
+	GetUnitDefListByClassGroupGroupSectionAndMoveType = GetUnitDefListByClassGroupGroupSectionAndMoveType,
 
-GG.UnitSpawnerGetRandomUnitsFromDefListForCost = GetRandomUnitsFromDefListForCost
-GG.UnitSpawnerGetRandomUnitsFromDefListByCount = GetRandomUnitsFromDefListByCount
+	GetRandomUnitsFromDefListForCost = GetRandomUnitsFromDefListForCost,
+	GetRandomUnitsFromDefListByCount = GetRandomUnitsFromDefListByCount,
 
-GG.UnitSpawnerAddCompositionLists = AddCompositionLists
-GG.UnitSpawnerCompositionBuilder = CompositionBuilder
-GG.UnitSpawnerCompositionSpawner = CompositionSpawner
-GG.UnitSpawnerQueueCompositionSpawn = QueueCompositionSpawn
+	AddCompositionLists = AddCompositionLists,
+	CompositionBuilder = CompositionBuilder,
+	CompositionSpawner = CompositionSpawner,
+
+	QueueCompositionSpawn = QueueCompositionSpawn,
+}

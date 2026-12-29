@@ -98,9 +98,9 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 		Spring.Echo("wave not modifyable")
 		return 
 	end
-	local permittedUnits = GG.UnitSpawnerGetUnitDefListByGroupSectionAndMoveType(waveToModify.classGroups,waveToModify.sectionGroups,waveToModify.moveGroups)
+	local permittedUnits = GG.UnitSpawner.GetUnitDefListByGroupSectionAndMoveType(waveToModify.classGroups,waveToModify.sectionGroups,waveToModify.moveGroups)
 	if not table.contains(permittedUnits,unitDefName) then
-		Spring.Echo("Unit not in List, queued something listed")
+		Spring.Echo("Unit not in List, queued something listed") -- a good gui avoids this possibility, but a selfmade widget could try
 		Spring.Utilities.TableEcho(permittedUnits)
 		return
 	end
@@ -223,12 +223,10 @@ end
 
 local function HandleWaveSpawn(wave)
 	--More stuff if need be
-	Spring.Echo("SPAWN!")
-	SetStartPosForInitWaves()
 	--ReadWaveLuaRulesParams(wave.teamID,wave.waveID)
 	wave.blockedSpawn = true
 	wave.nonEditable = true
-	GG.UnitSpawnerCompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
+	GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
 	UpdateWaveLuaRulesParams(wave)
 end
 
@@ -244,10 +242,6 @@ local function CheckTeamsForWaveSpawn(frame)
 		end
 	end
 end
-
-
-
-
 
 local function InitTestFuncs()
 	for index, allyTeamID in ipairs(Spring.GetAllyTeamList()) do
@@ -298,7 +292,7 @@ local function DelayedTestFuncs()
 	Spring.Utilities.TableEcho(test)
 end
 
-
+--TODO expand to include other variables too.
 function gadget:RecvLuaMsg(message, playerID)
 	local messageTable = Spring.Utilities.ExplodeString('|', message)
 	if messageTable[1] ~= REINFORCE_API_PREFIX then
@@ -314,7 +308,7 @@ function gadget:RecvLuaMsg(message, playerID)
 end
 
 function gadget:Initialize()
-	InitTestFuncs()
+	--InitTestFuncs()
 end
 
 function gadget:GamePreLoad()
@@ -322,9 +316,8 @@ function gadget:GamePreLoad()
 end
 
 function gadget:GameStart()
-	
-	--SetStartPosForInitWaves()
 	--GameStartTestFuncs()
+	SetStartPosForInitWaves() --TODO check if this works
 end
 
 function gadget:GameFrame(frame)
@@ -334,3 +327,7 @@ function gadget:GameFrame(frame)
 	--	DelayedTestFuncs()
 	--end
 end
+
+GG.ReinforcementPlanner = {
+	AddWave = AddWave
+}
