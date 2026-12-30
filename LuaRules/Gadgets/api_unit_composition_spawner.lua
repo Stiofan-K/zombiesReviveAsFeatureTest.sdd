@@ -78,6 +78,7 @@ local function CheckTagInGroupMatch(tagsToMatch,groupsToMatch)
 end
 
 --TODO use default tablefuncs for this?
+--TODO I HAVE TO ALLOW FOR EXCLUDES. it will be a headach otherwise down the line
 local function GetUnitDefListByClassGroupGroupSectionAndMoveType(classGroups,sectionGroups,moveGroups,taggedUnitDefNameTable)
 	local returnUnitList
 	if not taggedUnitDefNameTable then
@@ -213,6 +214,7 @@ You can define specific units, minimum unit counts, if we randomise multiple tim
 returns something akin to 
 { unitDefName = "vehriot",count = 2,wreckChance = 0.5,spacing = 64}
 ]]
+--TODO I HAVE TO ALLOW FOR EXCLUDES. it will be a headach otherwise down the line
 local function CompositionBuilder(budget,unitGroupingsWithParams,defaultParams)
 	
 	local returnComposition = {}

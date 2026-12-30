@@ -37,7 +37,7 @@ local standardWaveKeys = {
 	"classGroups",
 	"sectionGroups",
 	"moveGroups",
-	"waveBudget",
+	"budget",
 	"blockedSpawn",
 	"nonEditable",
 	"nonVisible"
@@ -64,10 +64,6 @@ local function GetRecommendedStartPosition(teamID, n) -- allyteams can have mult
 	return x, Spring.GetGroundHeight(x,z), z
 end
 
-
-
-
-
 local function ReadWaveLuaRulesParams(teamID,waveID)
 	for index, value in ipairs(standardWaveKeys) do
 		local thisValue = Spring.GetTeamRulesParam(teamID, REINFORCE_API_PREFIX .. "|" .. waveID .. "|" .. value)
@@ -93,13 +89,18 @@ end
 
 -- for Luarules handling, other gadgets can just modify the table directly and update the luaparams
 local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
-	local waveToModify = allTeamWaves[teamID][waveID]
+	local teamWaves = allTeamWaves[teamID]
+	local waveToModify = teamWaves and teamWaves[waveID]
+	if not waveToModify then
+		return
+	end
 	if waveToModify.nonEditable then
 		Spring.Echo("wave not modifyable")
 		return 
 	end
-	local permittedUnits = GG.UnitSpawner.GetUnitDefListByGroupSectionAndMoveType(waveToModify.classGroups,waveToModify.sectionGroups,waveToModify.moveGroups)
-	if not table.contains(permittedUnits,unitDefName) then
+	waveToModify.unitComposition = waveToModify.unitComposition or {}
+	local permittedUnits = GG.UnitSpawner.GetUnitDefListByClassGroupGroupSectionAndMoveType(waveToModify.classGroups,waveToModify.sectionGroups,waveToModify.moveGroups)
+	if not permittedUnits or not table.contains(permittedUnits,unitDefName) then
 		Spring.Echo("Unit not in List, queued something listed") -- a good gui avoids this possibility, but a selfmade widget could try
 		Spring.Utilities.TableEcho(permittedUnits)
 		return
@@ -108,7 +109,7 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 	unitCount = math.floor(unitCount)
 	
 	local unitCost = UnitDefNames[unitDefName].metalCost or 200
-	local availableBudget = waveToModify.waveBudget
+	local availableBudget = waveToModify.budget
 	if unitCount > 0 then
 		local costOfUnits = unitCount * unitCost
 		while costOfUnits >= availableBudget do
@@ -125,7 +126,7 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 		else
 			waveToModify.unitComposition[unitDefName] = unitCount
 		end
-		waveToModify.waveBudget = availableBudget - costOfUnits
+		waveToModify.budget = availableBudget - costOfUnits
 	elseif unitCount < 0 then
 		if not waveToModify.unitComposition[unitDefName] then
 			Spring.Echo("attempting to remove unqueued unit")
@@ -135,10 +136,10 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 		local currentWaveCount = waveToModify.unitComposition[unitDefName]
 		if currentWaveCount < unitCountToRemove then
 			waveToModify.unitComposition[unitDefName] = 0
-			waveToModify.waveBudget = availableBudget + currentWaveCount * unitCost
+			waveToModify.budget = availableBudget + currentWaveCount * unitCost
 		else
 			waveToModify.unitComposition[unitDefName] = currentWaveCount - unitCountToRemove
-			waveToModify.waveBudget = availableBudget + unitCountToRemove * unitCost
+			waveToModify.budget = availableBudget + unitCountToRemove * unitCost
 		end
 	else
 		-- 0
@@ -183,7 +184,7 @@ local function AddWave(params)
 			classGroups = params.classGroups or nil,
 			sectionGroups = params.sectionGroups or {"baseGame","extraUnits"},
 			moveGroups = params.moveGroups or nil,
-			waveBudget = params.waveBudget or params.budget or 0,
+			budget = params.waveBudget or params.budget or 0,
 			blockedSpawn = params.blockedSpawn or nil,
 			nonEditable = params.nonEditable or nil,
 			nonVisible = params.nonVisible or nil
@@ -201,12 +202,12 @@ local function SetStartPosForInitWaves()
 		local teamID = value.teamID
 		local waveID = value.waveID
 		local spawnX,spawnY,spawnZ = Spring.GetTeamStartPosition(teamID)
-		-- TODO not placin
-		Spring.Echo("wave")
+		-- TODO not placing leads to center ish spawn
+		--Spring.Echo("wave")
 		--Spring.Echo(teamID)
 		--Spring.Echo(waveID)
-		Spring.Echo(spawnX)
-		Spring.Echo(spawnZ)
+		--Spring.Echo(spawnX)
+		--Spring.Echo(spawnZ)
 
 		allTeamWaves[teamID][waveID].x = spawnX
 		allTeamWaves[teamID][waveID].z = spawnZ
@@ -216,7 +217,7 @@ local function SetStartPosForInitWaves()
 end
 
 local function GetTeamSpawnBlocked(teamID)
-	--TODO GG functions to setup and remove a blocking spawn
+	--TODO GG functions to setup and remove blocking a spawn
 	return false
 end
 
@@ -226,7 +227,34 @@ local function HandleWaveSpawn(wave)
 	--ReadWaveLuaRulesParams(wave.teamID,wave.waveID)
 	wave.blockedSpawn = true
 	wave.nonEditable = true
-	GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
+	if wave.unitComposition then
+		GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
+	end
+	-- excess budget is passed to a later wave if available, else put into storage.
+	-- maybe dropping a metal reclaim cache is more fitting?
+	local thisTeamID, thisWaveID, thisSpawnFrame, thisBudget = wave.teamID, wave.waveID, wave.spawnFrame, wave.budget
+
+	local soonestEditableNextWave = nil
+	for index, teamWave in ipairs(allTeamWaves[thisTeamID]) do
+		if teamWave.spawnFrame > thisSpawnFrame and 
+			not teamWave.nonEditable 
+			and (not soonestEditableNextWave or soonestEditableNextWave.spawnFrame < teamWave.spawnFrame) then
+			soonestEditableNextWave = teamWave
+		end
+	end
+
+	if soonestEditableNextWave then
+		soonestEditableNextWave.budget = soonestEditableNextWave.budget + thisBudget
+		UpdateWaveLuaRulesParams(soonestEditableNextWave)
+	else
+		-- If there is no wave to excess too, it is put into local storage
+		local currentMetal, storage = Spring.GetTeamResources(thisTeamID,"metal")
+		currentMetal = currentMetal + thisBudget
+		Spring.SetTeamResource(thisTeamID,"m",currentMetal)
+	end
+
+	--wave.budget = 0 -- TODO should we set this 0 good when we transfer?
+
 	UpdateWaveLuaRulesParams(wave)
 end
 
@@ -298,21 +326,32 @@ function gadget:RecvLuaMsg(message, playerID)
 	if messageTable[1] ~= REINFORCE_API_PREFIX then
 		return
 	end
-	local name,active,spectator,teamID,allyTeamID = Spring.GetPlayerInfo(playerID)
-	local waveID = tonumber(messageTable[2])
-	local unitDefName = messageTable[3]
-	local unitCount = tonumber(messageTable[4])
+	local name,active,spectator,playerTeamID, allyTeamID = Spring.GetPlayerInfo(playerID, false)
+	local targetTeamID = tonumber(messageTable[2])
+	local waveID = tonumber(messageTable[3])
+	local inputType = messageTable[4]
 
-	ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
+	if not targetTeamID or not waveID or not inputType then
+		return true
+	end
+	if (targetTeamID ~= GaiaTeamID and spectator) or
+		(targetTeamID ~= playerTeamID and not spectator) then
+		return true
+	end
+	if inputType == "unitComposition" then
+		local unitDefName = messageTable[5]
+		local unitCount = tonumber(messageTable[6])
+		if not unitDefName or unitCount == 0 then
+			return true
+		end
+		ModifyUnitsInWave(targetTeamID,waveID,unitDefName,unitCount)
+	end
+	
 	return true
 end
 
 function gadget:Initialize()
 	--InitTestFuncs()
-end
-
-function gadget:GamePreLoad()
-
 end
 
 function gadget:GameStart()

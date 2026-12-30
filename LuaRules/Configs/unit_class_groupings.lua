@@ -214,7 +214,7 @@ local unitClassTagByName = { -- defaults that can be overwritten or added to wit
     striderdante = { sectiontags = "baseGame", classtags = { "striderMedium" } },
     striderdetriment = { sectiontags = "baseGame", classtags = "striderHeavy" },
     striderfunnelweb = { sectiontags = "baseGame", classtags = "striderMedium" },
-    striderhub = { sectiontags = "baseGame", classtags = "" },
+    striderhub = { sectiontags = "baseGame",}, -- TODO factory isnt quite right since you can't get instant value out of it, so IDK where to put it
     striderscorpion = { sectiontags = "baseGame", classtags = "striderMedium" },
     subraider = { sectiontags = "baseGame", classtags = { "raider", "antiSub" } },
     subtacmissile = { sectiontags = "baseGame", classtags = "striderMedium" },
