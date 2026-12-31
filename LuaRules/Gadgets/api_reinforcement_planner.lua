@@ -29,6 +29,8 @@ local allTeamWaves = {} -- waves are stored per team for easier modification etc
 
 local initWavesWaitingOnStartPos = {} -- contains teamID and waveID to be assigned
 
+local DEFAULT_MOBILE_CLASSES = {"assault","raider","skirm","riot","artillery","striderDemi","striderMedium","striderHeavy","antiHeavy","antiAir","aerialAA","bomberLight","bomberHeavy","scout","constructor","bomb","gunship","support","transport"}
+
 local standardWaveKeys = {
 	"spawnFrame",
 	"x",
@@ -43,26 +45,6 @@ local standardWaveKeys = {
 	"nonVisible"
 }
 local REINFORCE_API_PREFIX = "reinforcementPlannerWave"
-
-
--- from start_unit_setup.lua, would be good to make it a GG function
-local function GetRecommendedStartPosition(teamID, n) -- allyteams can have multiple start positions, go and get the nth one.
-	local x = Game.mapSizeX / 2
-	local z = Game.mapSizeZ / 2
-
-	local boxID = Spring.GetTeamRulesParam(teamID, "start_box_id")
-	if boxID then
-		local startposList = GG.startBoxConfig[boxID] and GG.startBoxConfig[boxID].startpoints
-		if startposList then
-			local maxpoints = #startposList
-			local startpos = startposList[(n%maxpoints) + 1] -- recycle if you run out of points.
-			x = startpos[1]
-			z = startpos[2]
-		end
-	end
-
-	return x, Spring.GetGroundHeight(x,z), z
-end
 
 local function ReadWaveLuaRulesParams(teamID,waveID)
 	for index, value in ipairs(standardWaveKeys) do
@@ -181,7 +163,7 @@ local function AddWave(params)
 			x = params.x or mapSizeX/2,
 			z = params.z or mapSizeZ/2,
 			unitComposition = params.unitComposition or nil,
-			classGroups = params.classGroups or nil,
+			classGroups = params.classGroups or DEFAULT_MOBILE_CLASSES,
 			sectionGroups = params.sectionGroups or {"baseGame","extraUnits"},
 			moveGroups = params.moveGroups or nil,
 			budget = params.waveBudget or params.budget or 0,
@@ -194,7 +176,6 @@ local function AddWave(params)
 	UpdateWaveLuaRulesParams(allTeamWaves[teamID][waveID])
 	return allTeamWaves[teamID][waveID]
 end
-
 
 -- nil x and z defaults to start position, but for waves created early there is none yet
 local function SetStartPosForInitWaves()
@@ -221,7 +202,6 @@ local function GetTeamSpawnBlocked(teamID)
 	return false
 end
 
-
 local function HandleWaveSpawn(wave)
 	--More stuff if need be
 	--ReadWaveLuaRulesParams(wave.teamID,wave.waveID)
@@ -230,19 +210,19 @@ local function HandleWaveSpawn(wave)
 	if wave.unitComposition then
 		GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
 	end
-	-- excess budget is passed to a later wave if available, else put into storage.
+	-- excess budget of editable waves are passed to a later wave if available, else put into storage.
 	-- maybe dropping a metal reclaim cache is more fitting?
 	local thisTeamID, thisWaveID, thisSpawnFrame, thisBudget = wave.teamID, wave.waveID, wave.spawnFrame, wave.budget
 
 	local soonestEditableNextWave = nil
 	for index, teamWave in ipairs(allTeamWaves[thisTeamID]) do
-		if teamWave.spawnFrame > thisSpawnFrame and 
-			not teamWave.nonEditable 
-			and (not soonestEditableNextWave or soonestEditableNextWave.spawnFrame < teamWave.spawnFrame) then
+
+		if teamWave.spawnFrame > thisSpawnFrame and not teamWave.nonEditable and
+			(not soonestEditableNextWave or soonestEditableNextWave.spawnFrame > teamWave.spawnFrame) then
 			soonestEditableNextWave = teamWave
 		end
 	end
-
+	--Spring.Utilities.TableEcho(soonestEditableNextWave)
 	if soonestEditableNextWave then
 		soonestEditableNextWave.budget = soonestEditableNextWave.budget + thisBudget
 		UpdateWaveLuaRulesParams(soonestEditableNextWave)
@@ -252,8 +232,7 @@ local function HandleWaveSpawn(wave)
 		currentMetal = currentMetal + thisBudget
 		Spring.SetTeamResource(thisTeamID,"m",currentMetal)
 	end
-
-	--wave.budget = 0 -- TODO should we set this 0 good when we transfer?
+	wave.budget = 0
 
 	UpdateWaveLuaRulesParams(wave)
 end
@@ -271,6 +250,22 @@ local function CheckTeamsForWaveSpawn(frame)
 	end
 end
 
+local function SetWave(teamID,waveID,wave)
+	allTeamWaves[teamID][waveID] = wave
+	UpdateWaveLuaRulesParams(allTeamWaves[teamID][waveID])
+end
+
+local function GetWave(teamID,waveID)
+	return allTeamWaves[teamID][waveID]
+end
+
+local function GetWaves()
+	return allTeamWaves
+end
+
+
+
+--TODO remove test funs?
 local function InitTestFuncs()
 	for index, allyTeamID in ipairs(Spring.GetAllyTeamList()) do
 	local teamlist = Spring.GetTeamList(allyTeamID)
@@ -300,8 +295,6 @@ end
 
 
 local function GameStartTestFuncs()
-
-
 	AddWave({
 		teamID = GaiaTeamID,
 		spawnFrame = 300,
@@ -356,7 +349,7 @@ end
 
 function gadget:GameStart()
 	--GameStartTestFuncs()
-	SetStartPosForInitWaves() --TODO check if this works
+	SetStartPosForInitWaves()
 end
 
 function gadget:GameFrame(frame)
@@ -368,5 +361,8 @@ function gadget:GameFrame(frame)
 end
 
 GG.ReinforcementPlanner = {
-	AddWave = AddWave
+	AddWave = AddWave,
+	GetWave = GetWave,
+	SetWave = SetWave,
+	GetWaves = GetWaves,
 }

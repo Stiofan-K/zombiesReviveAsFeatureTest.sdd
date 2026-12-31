@@ -67,6 +67,9 @@ end
 
 --
 local function CheckTagInGroupMatch(tagsToMatch,groupsToMatch)
+	if not tagsToMatch then --untagged things are filtered
+		return false
+	end
 	for index, tag in ipairs(tagsToMatch) do
 		for index, group in ipairs(groupsToMatch) do
 			if tag == group  then
