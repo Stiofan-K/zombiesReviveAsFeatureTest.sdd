@@ -41,7 +41,8 @@ local standardWaveKeys = {
 	"moveGroups",
 	"budget",
 	"blockedSpawn",
-	"nonEditable",
+	"playerEditable",
+	"spectatorEditable",
 	"nonVisible"
 }
 local REINFORCE_API_PREFIX = "reinforcementPlannerWave"
@@ -77,8 +78,8 @@ local function ModifyUnitsInWave(teamID,waveID,unitDefName,unitCount)
 	if not waveToModify then
 		return
 	end
-	if waveToModify.nonEditable then
-		Spring.Echo("wave not modifyable")
+	if not waveToModify.playerEditable and not waveToModify.spectatorEditable then
+		Spring.Echo("wave not modifyable")-- premissions are handled before
 		return 
 	end
 	waveToModify.unitComposition = waveToModify.unitComposition or {}
@@ -158,6 +159,7 @@ local function AddWave(params)
 
 	table.insert(allTeamWaves[teamID],
 		{
+			--TODO add editable by who tag?
 			teamID = teamID,
 			waveID = waveID,
 			spawnFrame = params.spawnFrame or 1,
@@ -169,8 +171,9 @@ local function AddWave(params)
 			moveGroups = params.moveGroups or nil,
 			budget = params.waveBudget or params.budget or 0,
 			blockedSpawn = params.blockedSpawn or nil,
-			nonEditable = params.nonEditable or nil,
 			nonVisible = params.nonVisible or nil,
+			playerEditable = params.playerEditable or true,
+			spectatorEditable = params.spectatorEditable or nil,
 			preSpawnCallback = params.preSpawnCallback or nil,
 			postSpawnCallback = params.postSpawnCallback or nil,
 		}
@@ -212,7 +215,7 @@ local function HandleWaveSpawn(wave)
 		wave.preSpawnCallback(wave) -- contains all info though needs to be unpacked, check Add Wave to see all params
 	end
 	wave.blockedSpawn = true
-	wave.nonEditable = true
+	wave.playerEditable = false
 	local waveUnits = nil
 	if wave.unitComposition then
 		waveUnits = GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
@@ -223,8 +226,7 @@ local function HandleWaveSpawn(wave)
 
 	local soonestEditableNextWave = nil
 	for index, teamWave in ipairs(allTeamWaves[thisTeamID]) do
-
-		if teamWave.spawnFrame > thisSpawnFrame and not teamWave.nonEditable and
+		if teamWave.spawnFrame > thisSpawnFrame and teamWave.playerEditable and
 			(not soonestEditableNextWave or soonestEditableNextWave.spawnFrame > teamWave.spawnFrame) then
 			soonestEditableNextWave = teamWave
 		end
@@ -242,10 +244,9 @@ local function HandleWaveSpawn(wave)
 	wave.budget = 0
 	UpdateWaveLuaRulesParams(wave)
 	if wave.postSpawnCallback and type(wave.postSpawnCallback) == "function" then
-		wave.postSpawnCallback(wave,waveUnits)
+	 	wave.postSpawnCallback(wave,waveUnits)
 	end
 end
-
 
 local function CheckTeamsForWaveSpawn(frame)
 	for teamID, wavesOfTeam in pairs(allTeamWaves) do
@@ -290,7 +291,7 @@ local function InitTestFuncs()
 				spawnFrame = 1000,
 				unitComposition = {striderdante = 3},
 				budget = 0,
-				nonEditable = true,
+				playerEditable = true,
 			})
 			AddWave({
 				teamID = value,
@@ -317,7 +318,7 @@ local function DelayedTestFuncs()
 	local test = allTeamWaves[GaiaTeamID][1]
 	test.spawnFrame = 1000
 	test.blockedSpawn = false
-	test.nonEditable = false
+	test.playerEditable = false
 	ModifyUnitsInWave(GaiaTeamID,1,"cloakriot",3)
 	Spring.Utilities.TableEcho(test)
 end
@@ -328,16 +329,19 @@ function gadget:RecvLuaMsg(message, playerID)
 	if messageTable[1] ~= REINFORCE_API_PREFIX then
 		return
 	end
-	local name,active,spectator,playerTeamID, allyTeamID = Spring.GetPlayerInfo(playerID, false)
+	local name,active,spectator,senderPlayerTeamID, senderAllyTeamID = Spring.GetPlayerInfo(playerID, false)
 	local targetTeamID = tonumber(messageTable[2])
 	local waveID = tonumber(messageTable[3])
 	local inputType = messageTable[4]
-
 	if not targetTeamID or not waveID or not inputType then
 		return true
 	end
-	if (targetTeamID ~= GaiaTeamID and spectator) or
-		(targetTeamID ~= playerTeamID and not spectator) then
+	local targetTeamID, leaderPlayerID, isDead, hasAi, side, targetAllyTeamID = Spring.GetTeamInfo(targetTeamID)
+
+	-- TODO maybe should be more customisable
+	local canEditTeam = spectator and (targetTeamID == GaiaTeamID or hasAi) or
+		(not spectator and targetTeamID == senderPlayerTeamID)
+	if not canEditTeam then
 		return true
 	end
 	if inputType == "unitComposition" then

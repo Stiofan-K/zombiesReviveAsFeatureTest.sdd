@@ -156,12 +156,24 @@ local function SetupComposition(teamID,waveID)
     GG.ReinforcementPlanner.SetWave(teamID,waveID,wave)
 end
 
+--Copy of start wreck patrol behavior
+--TODO have another look at this/come up with better handling. Could intertwine with neutrals
 local function GaiaReinforcementBehavior(wave,unitIDs)
+    local x,z = wave.x,wave.z
+    for unitID, _ in pairs(unitIDs) do
+        Spring.Echo(unitID)
+        Spring.GiveOrderToUnit(unitID, CMD.MOVE_STATE, 2, 0)
+        local unitPosX, _, unitPosZ = Spring.GetUnitPosition(unitID)
+        local unitPosX2,unitPosZ2 = 2*x-unitPosX,2*z-unitPosZ
 
-
+        Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-500,500),0,z + math.random(-500,500)},CMD.OPT_SHIFT)
+        Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX2 + math.random(500,500),0,unitPosZ2 + math.random(-500,500)},CMD.OPT_SHIFT)
+        --Spring.GiveOrderToUnit(unitID,CMD.PATROL,{x + math.random(-300,300),0,z + math.random(-300,300)},CMD.OPT_SHIFT)
+        --Spring.GiveOrderToUnit(unitID,CMD.PATROL,{unitPosX + math.random(-100,100),0,unitPosZ + math.random(-100,100)},CMD.OPT_SHIFT)
+    end
 end
 
---TODO improve the spawning to prefer buildings, then mid
+--TODO improve the spawning mabi
 local function GaiaReinforcements(waveCountInput,budgetInput,budgetGrowth)
     local budgetPerPlayer = budgetInput
     local spawnFrame = (reinforceDelay + 3) * Game.gameSpeed -- 3 seconds in. Mostly flavor and so that the first drop is not an instant spawn
@@ -199,7 +211,6 @@ local function TeamReinforcements(allyTeamIDInput,waveCountInput,budgetInput,bud
 
     local teamIDs = Spring.GetTeamList(allyTeamIDInput)
     if teamIDs then
-        Spring.Echo(teamIDs)
         for index, teamID in ipairs(teamIDs) do
             local budgetPerPlayer = budgetInput / #teamIDs
             local spawnFrame = (reinforceDelay + 3) * Game.gameSpeed -- 3 seconds in. Mostly flavor and so that the first drop is not an instant spawn
