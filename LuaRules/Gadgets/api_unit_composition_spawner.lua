@@ -436,7 +436,7 @@ local function CompositionSpawner(unitCompositionTable,xInput,zInput,teamID,noGo
 					--TODO for factories this causes a looping error in the factory flattening gadget until something else is placed/created. Seems to be harmless, but is best handled still...
 					Spring.DestroyUnit(unitID,false,true,nil,true)
 				else
-					spawnedUnits[unitID] = true
+					spawnedUnits[unitID] = unitID
 				end
 			else
 				Spring.Echo("Failed to Spawn")
