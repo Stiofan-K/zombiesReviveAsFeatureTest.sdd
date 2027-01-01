@@ -45,7 +45,7 @@ local AUTO_CAMP_VALUE_OFFSET = 1000
 
 local AUTO_MIN_CAMP_COUNT_MULT = 0.2
 
-local NEUTRAL_ADDITIONAL_WRECK_RATIO = 0.6
+local NEUTRAL_ADDITIONAL_WRECK_RATIO = 0.5
 local NEUTRAL_POI_RATIO = 0.5
 
 local NEUTRAL_MOBILE_MIN = 30
@@ -217,7 +217,7 @@ local function SpendAllBudget(budget,compositions,defaultParams)
 	end
 	--Spring.Echo(budget) excess Printer
 	if iteration == 10 then
-		Spring.MarkerAddPoint(mapSizeX, 0, mapSizeZ, "10 iterations")
+		--Spring.MarkerAddPoint(mapSizeX, 0, mapSizeZ, "10 iterations")
 	end
 	return previousUnitComposition
 end
@@ -443,20 +443,17 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 	local thereBeChickens = false
 	local thereBeUnevenCamps = false
 	local budgetSplits = {}
-	
-	Spring.Echo(inputCampCount)
 	if inputCampCount % minMirroredCount == 1 then
 		thereBeUnevenCamps = true
 		inputCampCount = inputCampCount + minMirroredCount
 	end
 
-	local splitCount = math.floor(inputCampCount/minMirroredCount)
-
+	--TODO some modifier based on teamsize?
+	local splitCount = math.ceil(inputCampCount/minMirroredCount)
 	budgetSplits = split_integer(totalCampBudget,splitCount,700)
-	--table.sort(budgetSplits) -- sorting makes the center capm the largest
+	--table.sort(budgetSplits) -- sorting makes the center camp the largest
 	
-	Spring.Utilities.TableEcho(budgetSplits)
-	
+	--Spring.Utilities.TableEcho(budgetSplits)
 	if thereBeUnevenCamps then
 		local campBudget = table.remove(budgetSplits,#budgetSplits)
 		local sectionGroups = nil
@@ -464,7 +461,7 @@ local function SpawnNeutralCamps(inputCampCount,totalCampBudget,mapWaterRatio,ad
 		local height = Spring.GetGroundHeight(mapSizeX/2,mapSizeZ/2)
 		--if the middle is too rough, or a pond on an otherwise non water map, we make 2 camps instead
 		if GG.MapUtilityCheckLavaOrRoughTerrain(mapSizeX/2,mapSizeZ/2) or (height < -20 and mapWaterRatio < 0.3) then			
-			Spring.Echo("CHECK FAILED")
+			--Spring.Echo("CHECK FAILED")
 			unitIDs = SpawnCampSet(campBudget,minMirroredCount,sectionGroups,thisMobileRatio,additionalWreckRatio,mapWaterRatio)
 		else
 			local moveGroups = nil
@@ -649,5 +646,5 @@ function gadget:GameStart()
 	
 	HandleCampGameStart()
 	
-	--Statistics()
+	Statistics()
 end

@@ -50,14 +50,12 @@ local reinforceAllyTeamID = nil
 local startingNeutralsTeamInput = tonumber(modOptions.reinforcement_drop_team) or 0
 
 if startingNeutralsTeamInput > 0 and startingNeutralsTeamInput <= initalAllianceCount then -- if inbetween 0 and max teamcount, we have a team to spawn on!
-	reinforceAllyTeamID = startingNeutralsTeamInput -1 -- -1 for offset 
+	reinforceAllyTeamID = startingNeutralsTeamInput -1 -- -1 since we count teams from 0 and input is from 1
 	if reinforceAllyTeamID == GaiaAllyTeamID then --TODO there is likely a better solution, it seems sometimes Gaia is not the last team in the list
 		reinforceAllyTeamID = reinforceAllyTeamID + 1
 	end
 elseif startingNeutralsTeamInput == REINFORCE_TO_ALL_ID then-- else we check if we reinforce for all
 	reinforceAllyTeamID = REINFORCE_TO_ALL_ID
-else 
-    gadget:remove() -- otherwise we dont need this gadget
 end
 
 
@@ -129,6 +127,15 @@ local function ConvertToSimpleComposition(unitComposition)
     return returnComposition
 end
 
+--could maybe be improved with mex analysis
+local function GuesstimateWaveCountAndValueByMapArea(mapArea)
+
+	local waveCount = math.ceil(AUTO_WAVE_COUNT_BASE_MULT * mapArea) + AUTO_WAVE_COUNT_OFFSET
+	local waveValue = math.ceil(autoReinforceBudgetMult/100 * AUTO_WAVE_VALUE_BASE_MULT * mapArea^2) + AUTO_WAVE_VALUE_OFFSET 
+	
+	return waveCount, waveValue
+end
+
 local function SetupComposition(teamID,waveID)
     local wave = GG.ReinforcementPlanner.GetWave(teamID,waveID)
     local x,y,z =  Spring.GetTeamStartPosition(teamID)
@@ -149,58 +156,42 @@ local function SetupComposition(teamID,waveID)
     GG.ReinforcementPlanner.SetWave(teamID,waveID,wave)
 end
 
+local function GaiaReinforcementBehavior(wave,unitIDs)
 
---TODO improve the spawning to prefer buildings, then mid
-local function GaiaReinforcements(budget)
-    local unitComposition = SpendAllBudget(budget,reinforceCompositions)
-    --[[
-    Spring.Echo("GaiaCompUnits")
-    for key, value in pairs(unitComposition) do
-        Spring.Echo(value.unitDefName .." = "..value.unitCount)
-    end
-    ]]
-    local gaiaUnits = Spring.GetTeamUnits(GaiaTeamID)
-    local gaiaBuildings = {}
-    if gaiaUnits and #gaiaUnits > 0 then
-        for index, unitID in ipairs(gaiaUnits) do
-            if UnitDefs[Spring.GetUnitDefID(unitID)].isImmobile then
-                gaiaBuildings[unitID] = true
-            end
-        end
-        local unitToSpawnOn = gaiaUnits[math.random(1,#gaiaUnits)]
-        if gaiaBuildings and #gaiaBuildings > 0 then -- we prefer buildings to spawn on
-            unitToSpawnOn = gaiaUnits[math.random(1,#gaiaBuildings)]
-            local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
-            -- Sit and wait when spawned on allies
-            GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
-            return
-        end
-        -- Lets not spawn on moving units
-        --local x,y,z = Spring.GetUnitBasePosition(unitToSpawnOn)
-        -- Sit and wait when spawned on allies
-        --GG.UnitSpawner.CompositionSpawner(unitComposition,x,z,GaiaTeamID)
-        -- return
-    end
-    -- move on your own
-    local unitIDs, noGoZones = GG.UnitSpawner.CompositionSpawner(unitComposition,mapSizeX/2,mapSizeZ/2,GaiaTeamID, table.copy(mexAndGeoNoGoZones))
-    for unitID, _ in pairs(unitIDs) do
-        GG.Zombies.SetZombieBehavior(unitID)
-    end
+
 end
 
---could maybe be improved with mex analysis
-local function GuesstimateWaveCountAndValueByMapArea(mapArea)
-
-	local waveCount = math.ceil(AUTO_WAVE_COUNT_BASE_MULT * mapArea) + AUTO_WAVE_COUNT_OFFSET
-	local waveValue = math.ceil(autoReinforceBudgetMult/100 * AUTO_WAVE_VALUE_BASE_MULT * mapArea^2) + AUTO_WAVE_VALUE_OFFSET 
-	
-	return waveCount, waveValue
+--TODO improve the spawning to prefer buildings, then mid
+local function GaiaReinforcements(waveCountInput,budgetInput,budgetGrowth)
+    local budgetPerPlayer = budgetInput
+    local spawnFrame = (reinforceDelay + 3) * Game.gameSpeed -- 3 seconds in. Mostly flavor and so that the first drop is not an instant spawn
+    local currentWaveCount = 0
+    local teamID = GaiaTeamID
+    while currentWaveCount < waveCountInput do
+        if reinforceBudget > 0 then
+            local wave = GG.ReinforcementPlanner.AddWave(
+                {
+                    teamID = teamID,
+                    budget = budgetPerPlayer,
+                    spawnFrame = spawnFrame,
+                    --TODO better selection?
+                    x = mapSizeX/2,
+                    z = mapSizeZ/2,
+                    postSpawnCallback = GaiaReinforcementBehavior
+                }
+            )
+            SetupComposition(teamID, wave.waveID)
+        end
+        budgetPerPlayer = budgetPerPlayer + (budgetGrowth or 0)
+        currentWaveCount = currentWaveCount + 1
+        spawnFrame = currentWaveCount * MINUTE_FRAMES + reinforceDelay * Game.gameSpeed
+    end
 end
 
 local function TeamReinforcements(allyTeamIDInput,waveCountInput,budgetInput,budgetGrowth)
     if allyTeamIDInput == REINFORCE_TO_ALL_ID then
         for index, allyTeamID in ipairs(Spring.GetAllyTeamList()) do
-            if not allyTeamID == GaiaAllyTeamID and #Spring.GetTeamList(allyTeamID) > 0 then
+            if  allyTeamID ~= GaiaAllyTeamID and #Spring.GetTeamList(allyTeamID) > 0 then
                 TeamReinforcements(allyTeamID,waveCountInput,budgetInput,budgetGrowth)
             end
         end
@@ -255,11 +246,13 @@ local function SetupReinforcements()
         --no way to reinforce
         return
     end
-
-    TeamReinforcements(reinforceAllyTeamID,reinforceWaveMaxCount,reinforceBudget,reinforceBudgetGrowth)
+    if reinforceAllyTeamID then
+        TeamReinforcements(reinforceAllyTeamID,reinforceWaveMaxCount,reinforceBudget,reinforceBudgetGrowth)
+    end
+    if gaiaReinforcements ~= 0 then
+        GaiaReinforcements(reinforceWaveMaxCount,reinforceBudget,reinforceBudgetGrowth)
+    end
 end
-
-
 
 local function SetupSmarterAiCompositions()
     for index, value in ipairs(aiTeamWavesWantingComposition) do
@@ -271,7 +264,7 @@ function gadget:Initialize()
     if autoReinforceBudget ~= 0 or (reinforceBudget ~= 0 and reinforceWaveMaxCount  ~= 0) then
         SetupReinforcements()
     else
-        --gadget:remove()
+        gadgetHandler:RemoveGadget()
     end
 end
 
@@ -282,31 +275,3 @@ function gadget:GameStart()
         Spring.Echo("Wave budget: ".. reinforceBudget)
     end
 end
-
-
-    --[[
-    --old reinforcemetn handlings
-function gadget:GameFrame(f)
-    
-
-
-    -- old start pos finding
-    if f == 1 then
-        for _, unitID in ipairs(Spring.GetAllUnits()) do
-            local teamID = Spring.GetUnitTeam(unitID)
-            if teamID ~= GaiaTeamID and not teamSpawnPosition[teamID] then
-                local x,y,z = Spring.GetUnitBasePosition(unitID)
-                teamSpawnPosition[teamID] = {x,z}
-            end
-        end
-	end
-    -- old wave handling
-	if (f == 90 or f%1800 == 1) and waveCount < reinforceWaveMaxCount and f ~= 1 then -- after 10 sec and then every min
-        --Spring.Echo("did we get here")
-        HandleReinforcements() 
-	end
-
-   
-end
- ]]
-

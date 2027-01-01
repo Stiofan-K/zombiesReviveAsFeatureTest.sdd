@@ -61,11 +61,12 @@ local function UpdateWaveLuaRulesParams(wave)
 	wave.teamID = nil
 	wave.waveID = nil
 
-	for waveParamKey, waveParamValue in pairs(wave) do
+	for index, waveKey in ipairs(standardWaveKeys) do
+		local waveParamValue = wave[waveKey]
 		if type(waveParamValue) == "table" then
 			waveParamValue = table.toString(waveParamValue)
 		end
-		Spring.SetTeamRulesParam(teamID, REINFORCE_API_PREFIX .. "|" .. waveID .. "|" .. waveParamKey, waveParamValue)
+		Spring.SetTeamRulesParam(teamID, REINFORCE_API_PREFIX .. "|" .. waveID .. "|" .. waveKey, waveParamValue)
 	end
 end
 
@@ -169,7 +170,9 @@ local function AddWave(params)
 			budget = params.waveBudget or params.budget or 0,
 			blockedSpawn = params.blockedSpawn or nil,
 			nonEditable = params.nonEditable or nil,
-			nonVisible = params.nonVisible or nil
+			nonVisible = params.nonVisible or nil,
+			preSpawnCallback = params.preSpawnCallback or nil,
+			postSpawnCallback = params.postSpawnCallback or nil,
 		}
 	)
 
@@ -183,7 +186,7 @@ local function SetStartPosForInitWaves()
 		local teamID = value.teamID
 		local waveID = value.waveID
 		local spawnX,spawnY,spawnZ = Spring.GetTeamStartPosition(teamID)
-		-- TODO not placing leads to center ish spawn
+		--TODO not placing leads to center ish spawn. Should be fixed if moss orbit pr is merged?
 		--Spring.Echo("wave")
 		--Spring.Echo(teamID)
 		--Spring.Echo(waveID)
@@ -205,10 +208,14 @@ end
 local function HandleWaveSpawn(wave)
 	--More stuff if need be
 	--ReadWaveLuaRulesParams(wave.teamID,wave.waveID)
+	if wave.preSpawnCallback and type(wave.preSpawnCallback) == "function" then
+		wave.preSpawnCallback(wave) -- contains all info though needs to be unpacked, check Add Wave to see all params
+	end
 	wave.blockedSpawn = true
 	wave.nonEditable = true
+	local waveUnits = nil
 	if wave.unitComposition then
-		GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
+		waveUnits = GG.UnitSpawner.CompositionSpawner(wave.unitComposition,wave.x,wave.z,wave.teamID)
 	end
 	-- excess budget of editable waves are passed to a later wave if available, else put into storage.
 	-- maybe dropping a metal reclaim cache is more fitting?
@@ -233,8 +240,10 @@ local function HandleWaveSpawn(wave)
 		Spring.SetTeamResource(thisTeamID,"m",currentMetal)
 	end
 	wave.budget = 0
-
 	UpdateWaveLuaRulesParams(wave)
+	if wave.postSpawnCallback and type(wave.postSpawnCallback) == "function" then
+		wave.postSpawnCallback(wave,waveUnits)
+	end
 end
 
 
@@ -313,7 +322,7 @@ local function DelayedTestFuncs()
 	Spring.Utilities.TableEcho(test)
 end
 
---TODO expand to include other variables too.
+--TODO expand to include other variables too?
 function gadget:RecvLuaMsg(message, playerID)
 	local messageTable = Spring.Utilities.ExplodeString('|', message)
 	if messageTable[1] ~= REINFORCE_API_PREFIX then
