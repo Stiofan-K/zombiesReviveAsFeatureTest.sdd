@@ -23,9 +23,15 @@ local CLASS_GROUP_PAGER_RESERVE = 160
 local classGroupings, _, taggedUnitDefNames = VFS.Include("LuaRules/Configs/unit_class_groupings.lua")
 
 local waves = {}
+local wavesByTeam = {}
+local visibleTeamIDs = {}
 local hasEditableWave = false
 local selectedWaveIndex = 1
+local selectedViewTeamID
 local selectedClassGroup = 1
+local teamTabPanel
+local teamTabButtons = {}
+local teamTabSignature
 local waveSidebar
 local waveSidebarRows = {}
 local waveSidebarSignature
@@ -124,6 +130,7 @@ end
 
 local function ReadWave(teamID, waveID, playerTeamID, spectator, gaiaTeamID)
 	local dataErrors = {}
+	local _, _, _, hasAI = Spring.GetTeamInfo(teamID, false)
 	local composition, compositionError = ReadTableParam(teamID, waveID, "unitComposition")
 	local classGroups, classGroupsError = ReadTableParam(teamID, waveID, "classGroups")
 	local sectionGroups, sectionGroupsError = ReadTableParam(teamID, waveID, "sectionGroups")
@@ -147,14 +154,14 @@ local function ReadWave(teamID, waveID, playerTeamID, spectator, gaiaTeamID)
 		spawnFrame = tonumber(RulesParam(teamID, waveID, "spawnFrame")) or 0,
 		arrived = IsRulesParamTrue(teamID, waveID, "blockedSpawn"),
 		remainingBudget = tonumber(RulesParam(teamID, waveID, "budget")),
-		editable = not IsRulesParamTrue(teamID, waveID, "nonEditable"),
+		editable = IsRulesParamTrue(teamID, waveID, "playerEditable"),
 		visible = not IsRulesParamTrue(teamID, waveID, "nonVisible"),
 		composition = {},
 		classGroups = {},
 		dataError = #dataErrors > 0 and table.concat(dataErrors, "; ") or nil,
 	}
 	wave.canEdit = wave.editable and not wave.dataError and
-		((spectator and teamID == gaiaTeamID) or
+		((spectator and (teamID == gaiaTeamID or hasAI)) or
 			(not spectator and teamID == playerTeamID and teamID ~= gaiaTeamID))
 
 	for unitName, unitCount in pairs(composition or {}) do
@@ -210,14 +217,43 @@ local function RefreshWaves()
 			waveID = waveID + 1
 		end
 	end
-	waves = refreshed
+	local groupedWaves = {}
+	local refreshedTeamIDs = {}
 	hasEditableWave = false
-	for _, wave in ipairs(waves) do
+	for _, wave in ipairs(refreshed) do
+		if not groupedWaves[wave.teamID] then
+			groupedWaves[wave.teamID] = {}
+			table.insert(refreshedTeamIDs, wave.teamID)
+		end
+		table.insert(groupedWaves[wave.teamID], wave)
 		if wave.canEdit then
 			hasEditableWave = true
+		end
+	end
+	table.sort(refreshedTeamIDs)
+	wavesByTeam = groupedWaves
+	visibleTeamIDs = refreshedTeamIDs
+
+	local selectedTeamAvailable = false
+	for _, teamID in ipairs(visibleTeamIDs) do
+		if teamID == selectedViewTeamID then
+			selectedTeamAvailable = true
 			break
 		end
 	end
+	if not selectedTeamAvailable then
+		selectedViewTeamID = nil
+		for _, teamID in ipairs(visibleTeamIDs) do
+			if teamID == playerTeamID then
+				selectedViewTeamID = teamID
+				break
+			end
+		end
+		if not selectedViewTeamID then
+			selectedViewTeamID = visibleTeamIDs[1]
+		end
+	end
+	waves = selectedViewTeamID and wavesByTeam[selectedViewTeamID] or {}
 	selectedWaveIndex = math.min(selectedWaveIndex, math.max(1, #waves))
 	local selectedWave = waves[selectedWaveIndex]
 	if selectedWave then
@@ -378,6 +414,55 @@ end
 
 local UpdateChiliControls
 
+local function RebuildTeamTabs()
+	local parts = {}
+	for _, teamID in ipairs(visibleTeamIDs) do
+		table.insert(parts, tostring(teamID))
+	end
+	local signature = table.concat(parts, "|")
+	if signature ~= teamTabSignature then
+		teamTabSignature = signature
+		teamTabPanel:ClearChildren()
+		teamTabButtons = {}
+		for index, teamID in ipairs(visibleTeamIDs) do
+			local tabTeamID = teamID
+			local caption = teamID == Spring.GetGaiaTeamID() and "Gaia" or ("Team " .. teamID)
+			local button = WG.Chili.Button:New{
+				x = (index - 1) * 78,
+				y = 0,
+				width = 76,
+				height = 22,
+				caption = caption,
+				parent = teamTabPanel,
+				OnClick = { function()
+					if selectedViewTeamID ~= tabTeamID then
+						selectedViewTeamID = tabTeamID
+						waves = wavesByTeam[tabTeamID] or {}
+						selectedWaveIndex = 1
+						selectedClassGroup = 1
+						compositionOffset = 0
+						unitOffset = 0
+						UpdateChiliControls(true)
+					end
+				end },
+			}
+			teamTabButtons[teamID] = button
+		end
+		teamTabPanel:Invalidate()
+		teamTabPanel:UpdateLayout()
+	end
+	if #visibleTeamIDs > 1 then
+		teamTabPanel:Show()
+	else
+		teamTabPanel:Hide()
+	end
+	for teamID, button in pairs(teamTabButtons) do
+		button.backgroundColor = teamID == selectedViewTeamID and
+			{0.20, 0.34, 0.42, 0.98} or {0.12, 0.15, 0.18, 0.95}
+		button:Invalidate()
+	end
+end
+
 local function RebuildWaveSidebar()
 	waveSidebar:ClearChildren()
 	waveSidebarRows = {}
@@ -485,12 +570,13 @@ local function UpdatePictureButton(slot, item, wave, isComposition)
 end
 
 UpdateChiliControls = function(forcePickerSelection)
-	if not mainWindow or not waveSidebar or not waveStatus or not arrivalLabel or
+	if not mainWindow or not teamTabPanel or not waveSidebar or not waveStatus or not arrivalLabel or
 		not budgetLabel or not compositionHeader or not classGroupPicker then
 		return
 	end
 	selectedWaveIndex = math.min(selectedWaveIndex, math.max(1, #waves))
 	local wave = CurrentWave()
+	RebuildTeamTabs()
 	local sidebarParts = {}
 	for _, sidebarWave in ipairs(waves) do
 		table.insert(sidebarParts, sidebarWave.teamID .. ":" .. sidebarWave.waveID)
@@ -661,18 +747,18 @@ local function CreateWindow()
 		objectOverrideFont = WG.GetFont(16),
 		parent = mainWindow,
 	}
-	WG.Chili.Label:New{
-		x = 10,
+	teamTabPanel = WG.Chili.ScrollPanel:New{
+		x = 8,
 		y = 40,
 		width = SIDEBAR_WIDTH,
-		height = 20,
-		caption = "Waves",
-		objectOverrideFont = WG.GetFont(14),
+		height = 36,
+		horizontalScrollbar = true,
+		verticalScrollbar = false,
 		parent = mainWindow,
 	}
 	waveSidebar = WG.Chili.ScrollPanel:New{
 		x = 8,
-		y = 62,
+		y = 82,
 		width = SIDEBAR_WIDTH,
 		bottom = 8,
 		horizontalScrollbar = false,
